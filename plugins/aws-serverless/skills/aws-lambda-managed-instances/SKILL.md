@@ -96,7 +96,7 @@ REQUIRED: Present a cost comparison before recommending LMI. Compare at minimum:
 | Lambda on-demand | Low volume, bursty traffic  |
 | LMI on-demand    | High volume, steady traffic |
 
-Rule of thumb: LMI becomes cost-competitive when your Lambda spend exceeds ~$1,000/month with steady traffic.
+Rule of thumb: LMI becomes cost-competitive when your Lambda spend exceeds ~USD 1,000/month with steady traffic.
 
 For discount analysis (Savings Plans, Reserved Instances), refer users to the [AWS Pricing Calculator](https://calculator.aws/) and [references/cost-comparison.md](references/cost-comparison.md) for formulas and worked examples. Discount recommendations require workload-specific forecasting beyond this skill's scope.
 

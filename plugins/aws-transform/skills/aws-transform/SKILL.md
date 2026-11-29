@@ -98,7 +98,7 @@ If the user's workload-unspecified request matches any of these intents, route t
 
 **Do NOT quote specific dollar amounts, hourly rates, or time estimates** for AWS resources or analyses. This includes:
 
-- ❌ "~$0.20/hr", "~$5/day", "$X per analysis"
+- ❌ "~USD 0.20/hr", "~USD 5/day", "USD X per analysis"
 - ❌ "takes ~30 min", "completes in 2-5 hours", "~30s startup"
 - ❌ "ETA: 30 min – 2 hours"
 
