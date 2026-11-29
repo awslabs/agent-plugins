@@ -15,8 +15,10 @@ import importlib.util
 import json
 import os
 import sys
-import defusedxml.ElementTree as ET
+import xml.etree.ElementTree as StdET
 from pathlib import Path
+
+import defusedxml.ElementTree as ET
 
 MAX_FILE_SIZE = 2 * 1024 * 1024  # 2 MB
 
@@ -28,6 +30,7 @@ SCRIPT_DIR = Path(__file__).parent
 def _import_from(module_name: str, file_name: str):
     spec = importlib.util.spec_from_file_location(module_name, SCRIPT_DIR / file_name)
     mod = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = mod
     spec.loader.exec_module(mod)
     return mod
 
@@ -55,7 +58,7 @@ def get_style_dict(style_str: str) -> dict[str, str]:
     return result
 
 
-def get_geometry(cell: ET.Element) -> dict[str, float] | None:
+def get_geometry(cell: StdET.Element) -> dict[str, float] | None:
     for geom in cell:
         if geom.tag == "mxGeometry" and geom.get("as") == "geometry":
             if geom.get("relative") == "1":
@@ -69,7 +72,7 @@ def get_geometry(cell: ET.Element) -> dict[str, float] | None:
     return None
 
 
-def set_geometry(cell: ET.Element, **kwargs: float) -> None:
+def set_geometry(cell: StdET.Element, **kwargs: float) -> None:
     for geom in cell:
         if geom.tag == "mxGeometry" and geom.get("as") == "geometry":
             for k, v in kwargs.items():
@@ -78,7 +81,7 @@ def set_geometry(cell: ET.Element, **kwargs: float) -> None:
             return
 
 
-def fix_placement(tree: ET.ElementTree, verbose: bool = False) -> int:
+def fix_placement(tree: StdStdET.ElementTree, verbose: bool = False) -> int:
     """Move external actors outside the AWS Cloud boundary.
 
     External actors must be:
@@ -218,7 +221,7 @@ def fix_placement(tree: ET.ElementTree, verbose: bool = False) -> int:
     return moved
 
 
-def fix_legend_size(tree: ET.ElementTree, verbose: bool = False) -> int:
+def fix_legend_size(tree: StdStdET.ElementTree, verbose: bool = False) -> int:
     """Resize legend panel to match the diagram's main content height.
 
     Finds the legend-outer group and the AWS Cloud / Region group,

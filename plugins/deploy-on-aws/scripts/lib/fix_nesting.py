@@ -16,6 +16,8 @@ This script:
 """
 
 import argparse
+import xml.etree.ElementTree as StdET
+
 import defusedxml.ElementTree as ET
 
 
@@ -54,7 +56,7 @@ def set_style_value(style_str: str, key: str, value: str) -> str:
     return ";".join(parts) + ";"
 
 
-def get_geometry(cell: ET.Element) -> tuple[float, float, float, float] | None:
+def get_geometry(cell: StdET.Element) -> tuple[float, float, float, float] | None:
     for geom in cell:
         if geom.tag == "mxGeometry" and geom.get("as") == "geometry":
             x = float(geom.get("x", "0"))
@@ -65,7 +67,7 @@ def get_geometry(cell: ET.Element) -> tuple[float, float, float, float] | None:
     return None
 
 
-def offset_geometry(cell: ET.Element, dx: float, dy: float) -> None:
+def offset_geometry(cell: StdET.Element, dx: float, dy: float) -> None:
     for geom in cell:
         if geom.tag == "mxGeometry" and geom.get("as") == "geometry":
             if geom.get("relative") == "1":
@@ -77,7 +79,7 @@ def offset_geometry(cell: ET.Element, dx: float, dy: float) -> None:
             return
 
 
-def is_region_container(cell: ET.Element) -> bool:
+def is_region_container(cell: StdET.Element) -> bool:
     style = cell.get("style", "")
     style_dict = get_style_dict(style)
     return (
@@ -86,10 +88,10 @@ def is_region_container(cell: ET.Element) -> bool:
     )
 
 
-def fix_nesting(tree: ET.ElementTree, verbose: bool = False) -> int:
+def fix_nesting(tree: StdStdET.ElementTree, verbose: bool = False) -> int:
     root_elem = tree.getroot()
 
-    cells: dict[str, ET.Element] = {}
+    cells: dict[str, StdET.Element] = {}
     for cell in root_elem.iter("mxCell"):
         cid = cell.get("id")
         if cid:
@@ -157,7 +159,7 @@ def main() -> None:
     if fixed > 0:
         print(f"Regions fixed: {fixed}")
         if not args.dry_run:
-            ET.indent(tree, space="  ")
+            StdET.indent(tree, space="  ")
             tree.write(args.file, encoding="unicode", xml_declaration=False)
             print(f"Written: {args.file}")
         else:

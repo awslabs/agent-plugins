@@ -9,6 +9,8 @@ Fixes three types of issues:
 """
 
 import argparse
+import xml.etree.ElementTree as StdET
+
 import defusedxml.ElementTree as ET
 
 # Broken shape names → correct shape names
@@ -195,7 +197,7 @@ def _extract_color(value: str) -> str | None:
     return None
 
 
-def fix_icon_colors(tree: ET.ElementTree, verbose: bool = False) -> int:
+def fix_icon_colors(tree: StdStdET.ElementTree, verbose: bool = False) -> int:
     """Fix icon fillColor, container tint/stroke, and broken shape names.
 
     1. Rename broken resIcon shapes (e.g., iam → identity_and_access_management)
@@ -208,7 +210,7 @@ def fix_icon_colors(tree: ET.ElementTree, verbose: bool = False) -> int:
     fixed = 0
 
     # Build a map of cell ID → cell element
-    cells: dict[str, ET.Element] = {}
+    cells: dict[str, StdET.Element] = {}
     for cell in root_elem.iter("mxCell"):
         cid = cell.get("id")
         if cid:
@@ -341,7 +343,7 @@ def main() -> None:
     if fixed > 0:
         print(f"Icons fixed: {fixed}")
         if not args.dry_run:
-            ET.indent(tree, space="  ")
+            StdET.indent(tree, space="  ")
             tree.write(args.file, encoding="unicode", xml_declaration=False)
             print(f"Written: {args.file}")
         else:
