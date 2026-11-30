@@ -3,3 +3,7 @@
 
 # SonarQube default credentials for local CI container (not real secrets)
 .github/workflows/security-scanners.yml:curl-auth-user:250
+
+# aws-amplify skill: the local development stack's fixed placeholder credentials (local:local), not real secrets
+plugins/aws-amplify/skills/aws-amplify/references/backend-auth-data-api.md:curl-auth-user:43
+plugins/aws-amplify/skills/aws-amplify/references/backend-local-dev-server.md:curl-auth-user:8
