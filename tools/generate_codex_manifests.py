@@ -184,7 +184,6 @@ def build_codex_manifest(
         "license": require_manifest_value(plugin_manifest, plugin_name, "license"),
         "keywords": plugin_manifest.get("keywords", []),
         "skills": "./skills/",
-        "mcpServers": "./.mcp.json",
         "interface": {
             **interface,
             "developerName": author_name,
@@ -196,6 +195,9 @@ def build_codex_manifest(
             "brandColor": AWS_BRAND_COLOR,
         },
     }
+
+    if (plugin_dir / ".mcp.json").exists():
+        codex_manifest["mcpServers"] = "./.mcp.json"
 
     hooks_path = plugin_dir / "hooks" / "hooks.json"
     if hooks_path.exists() and "CLAUDE_PLUGIN_ROOT" not in hooks_path.read_text():

@@ -25,9 +25,7 @@ Projects that use AWS Amplify Gen 2 (`amplify/backend.ts`, `npx ampx`) get Gen 2
 
 ## MCP Servers
 
-| Server    | Description                                                    |
-| --------- | -------------------------------------------------------------- |
-| `aws-mcp` | AWS documentation and service guidance via `mcp-proxy-for-aws` |
+None. The skill works with or without an MCP server.
 
 ## Installation
 
@@ -50,7 +48,6 @@ Projects that use AWS Amplify Gen 2 (`amplify/backend.ts`, `npx ampx`) get Gen 2
   to deploy to
 - Node.js 22 or later (22.12 or later for an app with a backend)
 - Docker or Finch, for the local backend
-- `uv`, which runs the `aws-mcp` server
 
 ## Files
 

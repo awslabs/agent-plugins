@@ -25,7 +25,6 @@
     "functions"
   ],
   "skills": "./skills/",
-  "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "AWS Amplify",
     "shortDescription": "Deploy and host web apps with AWS Amplify Gen 3, backend included.",

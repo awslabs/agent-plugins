@@ -210,9 +210,7 @@ Deploy and host websites and web apps on AWS with AWS Amplify Gen 3, and build t
 
 ### MCP Servers
 
-| Server      | Purpose                                |
-| ----------- | -------------------------------------- |
-| **aws-mcp** | AWS documentation and service guidance |
+None. The skill works with or without an MCP server.
 
 ## aws-serverless
 
