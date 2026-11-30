@@ -153,6 +153,8 @@ Each condition is `key`, `operator`, and `value`, all required. A rule takes 1 t
 
 To allow an email domain, use `ends-with` with the value `@domain`. `contains @example.com` also matches `attacker@example.com.evil.net`.
 
+A rule is only as strict as the provider's sign-in. `any-authenticated-user` admits everyone the provider signs in, so with a provider that lets anyone sign up (Auth0, Clerk, Cognito), turn self sign-up off first. Match `email` only when the provider verifies email addresses and users can't change them; otherwise match a group or a fixed ID the organization assigns, such as Microsoft Entra's `tid` (tenant) or `oid` (user), whose `email` claim Microsoft says not to use for authorization.
+
 `--rule-conditions` fully replaces the condition list on each update. To add or remove a condition, pass the complete desired list. `access-control get --env` prints the conditions in the same `key`/`operator`/`value` form `--rule-conditions` accepts (lowercase keys, CLI operator spellings such as `ends-with`), so you can copy them from `get` straight back into `edit`/`enable`.
 
 ## Disabling Access Control

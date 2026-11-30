@@ -42,7 +42,7 @@ The example routes on this page answer anyone who has the URL. Before they read 
 
 Aurora DSQL speaks the PostgreSQL wire protocol and most SQL "just works," but it is a distributed engine with real differences from community PostgreSQL.
 
-**If a skill named `aurora-dsql` is available, load it and follow it for all schema design, data types, and query patterns. It is the source of truth and supersedes the notes below.** Use the guidance here only as a fallback when that skill is not installed.
+**If the `dsql` skill is installed, load it and follow it for all schema design, data types, and query patterns. It is the source of truth and supersedes the notes below.** Use the guidance here only as a fallback when that skill is not installed.
 
 These differences change as the service evolves, so do not treat any list as complete. Check the official compatibility page before designing a schema:
 https://docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-postgresql-compatibility.html
@@ -55,7 +55,7 @@ Patterns to apply in the code (not to list in the answer) when building an Ampli
 - **`jsonb` may return from the `postgres` driver as a string**, not a parsed object. Guard reads: `const tags = typeof row.tags === "string" ? JSON.parse(row.tags) : row.tags`.
 - **DDL and DML must run in separate transactions** (one DDL statement each; a transaction modifies at most 3,000 rows).
 
-When in doubt, the docs page above or the `aurora-dsql` skill wins over anything in this file.
+When in doubt, the docs page above or the `dsql` skill wins over anything in this file.
 
 ### Configuration
 

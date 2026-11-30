@@ -311,7 +311,7 @@ This skill covers what is specific to an Amplify Gen 3 app: the Web ACL is `CLOU
 | Create a Web ACL and associate it with a resource | `creating-a-web-acl-and-associating-it-with-a-resource.md` |
 | Add AWS Managed Rules and tune them in Count mode | `adding-managed-rules-and-tuning-with-count-mode.md` |
 | IP allow/deny lists and geographic match rules | `using-ip-sets-and-geographic-match-rules.md` |
-| Recover the real client IP behind the CDN (IP rules must key on it, not the edge IP) | `recovering-the-real-client-ip-behind-a-cdn.md` |
+| Recover the real client IP behind a CDN or proxy in front of another origin. Not needed here: the Web ACL is on the app's own CloudFront distribution and already sees the viewer IP, so IP rules match that. Never match an IP rule on `X-Forwarded-For` or another header, which the client can set | `recovering-the-real-client-ip-behind-a-cdn.md` |
 | Strip inbound WAF headers before trusting them | `stripping-inbound-waf-headers-before-trusting-them.md` |
 | Set up logging and request sampling | `setting-up-logging-and-request-sampling.md` |
 | Bot Control, and turning its labels into a confidence signal | `protecting-against-bots-with-bot-control.md`, `turning-bot-control-labels-into-a-confidence-signal.md` |

@@ -40,6 +40,8 @@ Both commands scope by `--tag` and target one deployment. The difference is what
 
 Prefer `revalidate` for day-to-day cache refreshes. Reach for `purge` only when the cached content must never be served again.
 
+`purge` clears one deployment's ISR data cache, in `preview` unless `-e` names the environment. It does not clear the CDN cache in front of the environment's domain, or an older deployment that still serves at its own URL. For leaked data, also deploy (or roll back to) a version without it, since each switch purges the CDN cache for the environment's domain, best-effort. Then check with `curl -sI <environment-url>` that the old `ETag` is gone before telling the user it is fixed ([deployment-rollback.md](deployment-rollback.md#rollbacks)).
+
 ## Options
 
 Both commands accept:
