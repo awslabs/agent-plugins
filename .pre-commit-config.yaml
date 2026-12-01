@@ -84,8 +84,7 @@ repos:
     hooks:
     -   id: zizmor
         # Runs offline (no GitHub API calls) and only on changed workflow/action
-        # files (pre-commit passes changed filenames). The #221 backlog is burned
-        # down, so any finding in a touched workflow/action file fails the hook.
+        # files (pre-commit passes changed filenames).
         args: [ --offline ]
 
 -   repo: local

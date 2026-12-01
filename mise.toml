@@ -178,8 +178,7 @@ run = [
 [tasks."security:zizmor"]
 description = "Run zizmor (GitHub Actions static analysis)"
 # Runs via `uvx` so no repo dependency is added (same ephemeral pattern as
-# tests). Scans .github/ (workflows + actions). Blocking: the pre-existing
-# findings backlog (#221) is burned down, so any new finding fails the task.
+# tests). Scans .github/ (workflows + actions).
 run = [
   "uvx zizmor@1.26.1 --offline .github/",
 ]
