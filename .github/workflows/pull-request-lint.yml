@@ -1,6 +1,9 @@
 name: Pull Request Validation
 
-on:
+# pull_request_target is intentional: both jobs only read PR metadata (title via
+# the semantic-PR action, body via env) and must work for fork PRs. Neither job
+# checks out or executes PR code, and the token is limited to pull-requests: read.
+on: # zizmor: ignore[dangerous-triggers]
   pull_request_target:
     branches: [ "main" ]
     types:

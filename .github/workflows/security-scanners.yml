@@ -37,6 +37,7 @@ jobs:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Install gitleaks
         run: |
           curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz;
@@ -75,9 +76,11 @@ jobs:
         with:
           sarif_file: gitleaks-report_sarif.json
       - if: steps.gitleaks.outputs.exit_code != '0'
+        env:
+          EXIT_CODE: ${{ steps.gitleaks.outputs.exit_code }}
         run: |
           echo "::error::gitleaks found secrets"
-          exit ${{ steps.gitleaks.outputs.exit_code }}  # nosemgrep: yaml.github-actions.security.curl-eval.curl-eval
+          exit "$EXIT_CODE"
   bandit:
     permissions:
       actions: read
@@ -86,6 +89,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
       - run: |
           echo "bandit[sarif]==1.9.3" > requirements.txt
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
@@ -114,9 +119,11 @@ jobs:
         with:
           sarif_file: bandit-report_sarif.json
       - if: steps.bandit.outputs.exit_code != '0'
+        env:
+          EXIT_CODE: ${{ steps.bandit.outputs.exit_code }}
         run: |
           echo "::error::bandit found security issues"
-          exit ${{ steps.bandit.outputs.exit_code }}  # nosemgrep: yaml.github-actions.security.curl-eval.curl-eval
+          exit "$EXIT_CODE"
   grype:
     permissions:
       actions: read
@@ -125,6 +132,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 #v7.0.0
+        with:
+          persist-credentials: false
       - run: |
           curl -sSfL https://raw.githubusercontent.com/anchore/grype/43e7e3246ed01b1ec0ff54f9b054201ccbe78e3a/install.sh | sh -s -- -b /usr/local/bin v0.104.3
           grype --version
@@ -148,9 +157,11 @@ jobs:
         with:
           sarif_file: grype-report_sarif.json
       - if: steps.grype.outputs.exit_code != '0'
+        env:
+          EXIT_CODE: ${{ steps.grype.outputs.exit_code }}
         run: |
           echo "::error::grype found vulnerabilities"
-          exit ${{ steps.grype.outputs.exit_code }}  # nosemgrep: yaml.github-actions.security.curl-eval.curl-eval
+          exit "$EXIT_CODE"
   zizmor:
     permissions:
       actions: read
@@ -166,17 +177,14 @@ jobs:
       - uses: astral-sh/setup-uv@e92bafb6253dcd438e0484186d7669ea7a8ca1cc # v6.7.0
       - name: Run zizmor
         id: zizmor
-        # ADVISORY: the repo has a pre-existing workflow findings backlog (#221),
-        # so this job reports (SARIF -> code scanning) without failing the build.
-        # zizmor's CLI emits JSON (SARIF v1); convert to SARIF via the built-in
-        # format. Once the backlog is cleared, gate on exit_code to make blocking.
+        # Reports SARIF -> code scanning, then gates on the exit code below
+        # (the #221 backlog is burned down, so any new finding fails the job).
         run: |
           set +e
           uvx "zizmor@${ZIZMOR_VERSION}" --offline --format sarif .github/ > zizmor-report_sarif.json
           ZIZMOR_EXIT=$?
           set -e
           echo "exit_code=$ZIZMOR_EXIT" >> "$GITHUB_OUTPUT"
-          echo "::notice::zizmor exit code $ZIZMOR_EXIT (advisory; not gating — see #221)"
           exit 0
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
@@ -188,6 +196,12 @@ jobs:
         continue-on-error: true
         with:
           sarif_file: zizmor-report_sarif.json
+      - if: steps.zizmor.outputs.exit_code != '0'
+        env:
+          EXIT_CODE: ${{ steps.zizmor.outputs.exit_code }}
+        run: |
+          echo "::error::zizmor found GitHub Actions workflow issues"
+          exit "$EXIT_CODE"
   checkov:
     permissions:
       actions: read
@@ -196,6 +210,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 #v7.0.0
+        with:
+          persist-credentials: false
       - run: |
           echo "checkov==3.2.500" > requirements.txt
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
@@ -226,9 +242,11 @@ jobs:
         with:
           sarif_file: checkov-report_sarif.json
       - if: steps.checkov.outputs.exit_code != '0'
+        env:
+          EXIT_CODE: ${{ steps.checkov.outputs.exit_code }}
         run: |
           echo "::error::checkov found IaC issues"
-          exit ${{ steps.checkov.outputs.exit_code }}  # nosemgrep: yaml.github-actions.security.curl-eval.curl-eval
+          exit "$EXIT_CODE"
   semgrep:
     permissions:
       actions: read
@@ -239,6 +257,7 @@ jobs:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           fetch-depth: 0 # Required for baseline comparison
+          persist-credentials: false
       - run: |
           echo "semgrep==1.151.0" > requirements.txt
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
@@ -326,9 +345,11 @@ jobs:
         with:
           sarif_file: semgrep-report_sarif.json
       - if: steps.semgrep.outputs.exit_code != '0'
+        env:
+          EXIT_CODE: ${{ steps.semgrep.outputs.exit_code }}
         run: |
           echo "::error::semgrep found new security issues"
-          exit ${{ steps.semgrep.outputs.exit_code }}  # nosemgrep: yaml.github-actions.security.curl-eval.curl-eval
+          exit "$EXIT_CODE"
   clamav:
     permissions:
       actions: read
@@ -347,6 +368,8 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
       - name: Wait for ClamAV service
         run: timeout 300 bash -c 'until echo > /dev/tcp/localhost/3310; do sleep 5; done' 2>/dev/null
       - run: |
@@ -394,6 +417,7 @@ jobs:
     - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
       with:
         fetch-depth: 0
+        persist-credentials: false
     - name: Wait for SonarQube to be ready
       run: |
         until curl --silent http://localhost:9000/api/system/status | jq -r '.status' | grep -q 'UP'; do
@@ -417,7 +441,7 @@ jobs:
           --header 'X-Sonar-Passcode: passcode' | jq
         curl --silent --request GET \
           --url 'http://localhost:9000/api/system/info' \
-          --header 'Authorization: Bearer ${{ env.SONAR_TOKEN }}' | jq
+          --header "Authorization: Bearer $SONAR_TOKEN" | jq
 
     # TODO: Shouldn't the project be matching the repo and name?
     - name: Create SonarQube project
@@ -425,7 +449,7 @@ jobs:
         # Create project
         curl --silent --request POST \
           --url "http://localhost:9000/api/projects/create?project=my-project&name=MyProject" \
-          --header 'Authorization: Bearer ${{ env.SONAR_TOKEN }}'
+          --header "Authorization: Bearer $SONAR_TOKEN"
 
     - uses: SonarSource/sonarqube-scan-action@4d1dc0c91ee400dcf8a6dddf2f705ac36542e304 # v8.4.0
       id: sonarqube-scan-action
@@ -452,15 +476,17 @@ jobs:
     # The possible outputs of the `quality-gate-status` variable are `PASSED`, `WARN`, or `FAILED`.
     - name: "Example show SonarQube Quality Gate Status value"
       if: always()
+      env:
+        QUALITY_GATE_STATUS: ${{ steps.sonarqube-quality-gate-check.outputs.quality-gate-status }}
       run: |
-        echo "The Quality Gate status is ${{ steps.sonarqube-quality-gate-check.outputs.quality-gate-status }}"  # nosemgrep: yaml.github-actions.security.curl-eval.curl-eval
+        echo "The Quality Gate status is $QUALITY_GATE_STATUS"
         find . -name "report-task.txt" -print0 | xargs -0 -I{} cat {}
 
     - name: Get Issues
       run: |
         curl --silent --request GET \
           --url 'http://localhost:9000/api/issues/search?componentKeys=my-project&ps=500&p=1' \
-          --header 'Authorization: Bearer ${{ env.SONAR_TOKEN }}' | tee sonar-issues.json | jq || exit 1
+          --header "Authorization: Bearer $SONAR_TOKEN" | tee sonar-issues.json | jq || exit 1
 
     - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
       if: always()
