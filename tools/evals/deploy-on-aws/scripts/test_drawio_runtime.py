@@ -17,8 +17,7 @@ import io
 from pathlib import Path
 import sys
 import tempfile
-import unittest
-from unittest import mock
+from unittest import TestCase, mock
 
 import defusedxml.ElementTree as ET
 
@@ -61,7 +60,7 @@ def load_module(module_name: str, file_name: str):
     return module
 
 
-class DrawioRuntimeTests(unittest.TestCase):
+class DrawioRuntimeTests(TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.defusedxml_exports = {
@@ -137,7 +136,3 @@ class DrawioRuntimeTests(unittest.TestCase):
                 self.post_process.main()
 
             self.assertEqual(path.read_bytes(), original)
-
-
-if __name__ == "__main__":
-    unittest.main()
