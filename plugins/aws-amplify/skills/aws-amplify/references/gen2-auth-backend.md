@@ -91,7 +91,7 @@ export const data = defineData({
 });
 ```
 
-Only when no rule uses `allow.guest()`, turn guest access off in `backend.ts`:
+Only when no data rule uses `allow.guest()` and no storage path uses `allow.guest`, turn guest access off in `backend.ts`:
 
 ```typescript
 const { cfnIdentityPool } = backend.auth.resources.cfnResources;

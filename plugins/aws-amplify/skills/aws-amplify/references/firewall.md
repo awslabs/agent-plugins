@@ -319,7 +319,7 @@ This order is required here: counting before enforcing is the only safe way to f
 
 ## Configuring the rules (AWS WAF references)
 
-This skill covers what is specific to an Amplify Gen 3 app: the Web ACL is `CLOUDFRONT` scope in `us-east-1`, backend traffic goes to hosts that end in `.backend.amplify.app`, managed rule groups you add start in Count mode, capabilities are plan-gated, and an associate/disassociate is accepted first and propagated in the background. For the mechanics of building each rule type, use the `waf` skill — its `SKILL.md` routes each task to a self-contained procedure in `references/`:
+This skill covers what is specific to an Amplify Gen 3 app: the Web ACL is `CLOUDFRONT` scope in `us-east-1`, backend traffic goes to hosts that end in `.backend.amplify.app`, managed rule groups you add start in Count mode, capabilities are plan-gated, and an associate/disassociate is accepted first and propagated in the background. For each rule type, see the AWS WAF Developer Guide:
 
 | To configure | AWS WAF Developer Guide |
 |---|---|
@@ -330,14 +330,14 @@ This skill covers what is specific to an Amplify Gen 3 app: the Web ACL is `CLOU
 | Set up logging and request sampling | [Logging web ACL traffic](https://docs.aws.amazon.com/waf/latest/developerguide/logging.html) |
 | Bot Control | [Bot Control](https://docs.aws.amazon.com/waf/latest/developerguide/waf-bot-control.html), [Label match rules](https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-label-match.html) |
 | Protect logins and sign-ups (fraud / account-takeover control) | [Account takeover prevention](https://docs.aws.amazon.com/waf/latest/developerguide/waf-atp.html), [Account creation fraud prevention](https://docs.aws.amazon.com/waf/latest/developerguide/waf-acfp.html) |
-| See and manage AI-crawler traffic | [AI bot protections](https://docs.aws.amazon.com/waf/latest/developerguide/waf-managed-protections-ai-bots.html) |
+| See and manage AI-crawler traffic | [Bot Control rule group, `CategoryAI`](https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-bot.html) |
 
 If a `waf` skill is available (the AWS MCP Server serves one), it has a step-by-step procedure for each of these; this file and the guide above are enough without it.
 
 When following these, keep the Amplify Gen 3 constraints above:
 
 - Credential stuffing and fake-account creation are account-based abuse — use Fraud Control (account-takeover and account-creation protection).
-- Bot Control's Common set catches only self-identifying bots and known-bad IPs; a login, checkout, or other high-value endpoint facing evasive bots needs Targeted. Whenever a bot signal or the client IP is forwarded to the origin, add the inbound-header-stripping rule so it cannot be spoofed.
-- The three groups the managed firewall runs stay at `OverrideAction: None` (with `SizeRestrictions_BODY` on Count), even where the `waf` skill adds every managed group in Count first; tune one of their rules with `RuleActionOverrides`.
+- Bot Control's Common set catches only self-identifying bots and known-bad IPs; a login, checkout, or other high-value endpoint facing evasive bots needs Targeted. Whenever a bot signal is forwarded to the origin in a request header, the origin must not trust a header of that name that the client sent ([custom request handling]({WAF}customizing-the-incoming-request.html)).
+- The three groups the managed firewall runs stay at `OverrideAction: None` (with `SizeRestrictions_BODY` on Count), even where the guide adds every managed group in Count first; tune one of their rules with `RuleActionOverrides`.
 - Validate Count-mode rules before switching to Block, with the Web ACL's logs (turn its logging on first) or with `GetSampledRequests` and the WebACL metrics.
 - Confirm in the current plan mapping that the plan includes a capability, such as Bot Control, Fraud Control, AI-crawler control or advanced DDoS, before recommending it.
