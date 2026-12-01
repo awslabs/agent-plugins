@@ -318,10 +318,10 @@ aws amplifygen3 integration connect s3 --name my_storage --arn arn:aws:s3:::my-e
 
 Before connecting, check that the bucket encrypts at rest (`aws s3api get-bucket-encryption --bucket <name>`; SSE-S3 is the default for every bucket, and an SSE-KMS key must let the environment's role use it) and refuses plain HTTP (a bucket policy that denies `aws:SecureTransport` `false`); tell the user if either is missing. Pass exactly one: `--id` (bucket name; the CLI builds `arn:aws:s3:::<name>`) or `--arn` (`arn:<partition>:s3:::<bucket-name>`, needed outside the commercial partition). With neither, the command fails. Variables: `BUCKET_NAME`, `BUCKET_REGION` — confirm with `aws amplifygen3 integration get --name my_storage`.
 
-For local development, download the environment's variables — integration-contributed keys such as `BUCKET_NAME` and `BUCKET_REGION` included — into a dotenv file (the file is overwritten, and secrets come down with empty values). Check first that `.gitignore` covers it: the other values do come down.
+For local development, download the environment's variables — integration-contributed keys such as `BUCKET_NAME` and `BUCKET_REGION` included — into a dotenv file (secrets come down with empty values). It replaces the whole file, so when `.env.local` already exists, download to a new file and copy the keys over: `.env.local` often holds the user's own values, with no other copy. Check first that `.gitignore` covers the file: the other values do come down.
 
 ```bash
-aws amplifygen3 var download .env.local -e preview
+aws amplifygen3 var download .env.amplify.local -e preview   # a new file, not the user's .env.local
 ```
 
 ### Basic Usage

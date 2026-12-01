@@ -21,7 +21,7 @@ aws amplifygen3 local db query "select id, owner_id from public.notes limit 5"
 aws amplifygen3 local db query --file checks.sql --output json   # rows as JSON; a terminal prints a table
 aws amplifygen3 local db token --output text --query data.uri     # the connection URL, for a GUI client
 aws amplifygen3 local db connect                   # interactive psql (needs a terminal)
-aws amplifygen3 local db dump --output-file /tmp/backup.sql     # outside the repository, so it is never committed
+(umask 077; aws amplifygen3 local db dump --output-file ~/amplify-backup.sql)   # private, outside the repository; delete it when done
 aws amplifygen3 local db lint --level warning
 aws amplifygen3 local db inspect table-stats
 aws amplifygen3 local db report --output-dir db-report

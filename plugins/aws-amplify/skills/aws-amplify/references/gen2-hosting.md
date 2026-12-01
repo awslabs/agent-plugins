@@ -88,4 +88,4 @@ aws amplify get-domain-association --app-id "$APP_ID" --domain-name example.com 
 ```
 
 - Custom domains: Amplify provisions the SSL certificate; you MUST add the CNAME records it returns to DNS for verification.
-- Rollback: `git revert HEAD --no-edit && git push origin main` (the push triggers a build; production after the user's yes). With auto-build off, run `aws amplify start-job ... --job-type RELEASE` after the push: on its own it rebuilds the branch's latest commit, the one being rolled back.
+- Rollback: `git revert --no-edit <bad-commit> && git push origin main` (add `-m 1` when it is a merge commit, as on a repository that merges PRs; the push triggers a build; production after the user's yes). That build also deploys the backend from the reverted code: a model or resource the bad commit added is deleted, with its data, unless deletion protection or a retain removal policy keeps it, so say so first. With auto-build off, run `aws amplify start-job ... --job-type RELEASE` after the push: on its own it rebuilds the branch's latest commit, the one being rolled back.

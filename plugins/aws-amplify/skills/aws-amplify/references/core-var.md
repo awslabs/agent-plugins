@@ -29,8 +29,9 @@ aws amplifygen3 var upload .env.settings --secrets ""
 # Upload, marking some keys as secrets
 aws amplifygen3 var upload .env --secrets API_KEY,STRIPE_SECRET -e staging
 
-# Download to local file
-aws amplifygen3 var download .env.local
+# Download to a local file: it replaces the file, so name a new one, copy the keys over,
+# and check that .gitignore covers it (only secrets come down empty)
+aws amplifygen3 var download .env.amplify.local
 
 # Remove a variable
 aws amplifygen3 var unset OLD_KEY -e production

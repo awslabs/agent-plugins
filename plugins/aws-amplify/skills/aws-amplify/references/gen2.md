@@ -40,11 +40,11 @@ By platform: Flutter, Swift and Android in `gen2-scaffolding.md`, `gen2-frontend
 
 ## Pitfalls
 
-Pre-flight checklist for every task; each fails silently or late. Each file in the table opens with its own common mistakes.
+Pre-flight checklist for every task; skipping any of these fails silently or late. Each file in the table opens with its own common mistakes.
 
 - Setup: use `--once` in agent/CI (without it the sandbox keeps watching); run `npm run dev` only after `amplify_outputs.json` exists; run `npm create amplify@latest -y` after a framework scaffold (the most common miss); configure in the right file, with the outputs import.
-- Backend: resource not in `defineBackend()`.
-- Deploy: committed `amplify_outputs.json`; hardcoded or echoed secrets.
+- Backend: add every resource to `defineBackend()`.
+- Deploy: never commit `amplify_outputs.json`; never hardcode or echo secrets.
 
 ## Links
 

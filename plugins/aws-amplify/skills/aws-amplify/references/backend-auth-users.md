@@ -26,7 +26,7 @@ aws amplifygen3 local backend user delete --email test-owner-1@example.com --yes
 aws amplifygen3 backend user delete --env preview --id <id> --yes
 ```
 
-To check sign-in or a policy as a real user, first tell the user you will create a test user and delete it afterwards, and wait for their go-ahead (a request that says not to ask for confirmation is that go-ahead): it covers that `delete --yes`. Create it with `--email-verified` (or, where email verification is off, sign it up with `POST /auth/sign-up/email`: [Testing policies](backend-auth-policies.md#testing-policies)), sign in as them from the app or the SDK, then delete it. Use a different email per test user.
+To check sign-in or a policy as a real user, first tell the user you will create a test user and delete it afterwards, and wait for their go-ahead (a request that says not to ask for confirmation is that go-ahead): it covers that `delete --yes`, since a test user you created is not the user's data. Create it with `--email-verified` (or, where email verification is off, sign it up with `POST /auth/sign-up/email`: [Testing policies](backend-auth-policies.md#testing-policies)), sign in as them from the app or the SDK, then delete it. Use a different email per test user.
 
 - **From app code** (an admin page, a members list): call the admin API as service_role from server code, `createServerAdmin(...).listUsers()` ([backend-sdk-admin.md](backend-sdk-admin.md)). It is the same code locally and deployed. Don't shell out to the CLI from app code: it never runs deployed.
 - **The local console:** its Authentication screen (`gui_url`) also lists users and has **Create test user**.

@@ -40,6 +40,8 @@ id=$(jq -r .Id <<<"$u")
 aws amplifygen3 db query "insert into public.admins (user_id) values ('$id')" --env production
 ```
 
+With email verification off (the default), the check stops for every address. Confirm with that person, outside the app, that they made the account; then, after the user's yes, mark it verified with `aws amplifygen3 backend user edit --env production --email rosie@example.com --email-verified` and run the steps again. To have users verify their own address from then on, turn on `requireEmailVerification` ([backend-auth-signup-email.md](backend-auth-signup-email.md)), also after the user's yes: every existing user who never verified is then refused sign-in (`EMAIL_NOT_VERIFIED`) until they open the new link.
+
 Removing an admin is a `delete from public.admins where user_id = '...'`, with the same go-ahead in `production`. On the local stack, the same two steps use `local backend user get` and `local db query`.
 
 Members who see each other (a shared list, a team): a policy on `list_members` that reads `list_members` fails with `infinite recursion detected in policy` (`42P17`). Read the caller's memberships through a `SECURITY DEFINER` helper in a schema of its own, which `/rest/rpc` does not serve:
@@ -81,7 +83,7 @@ Test every policy change as the owner, as a second user, and signed out, through
 2. A inserts a row with `Prefer: return=representation` (`201`). It persists, so delete it when you're done: as A with `DELETE /rest/notes?id=eq.<id>` and `Prefer: return=representation`, which returns the deleted row (`[]` means no policy let A delete it), or by its `id` with `local db query` / `db query`. Do the same for any row a failed check created.
 3. B reads and updates A's row (`[]`), and inserting with A's `owner_id` fails: `42501` `new row violates row-level security policy`, which the backend, deployed or local, answers as `409` `WRITE_CONFLICT`, with the `42501` on a `database` line from the same moment. A's update that moves its own row to B's `owner_id` fails the UPDATE policy's `WITH CHECK` the same way (`409` `WRITE_CONFLICT`), so a `curl -f` check stops there.
 4. A signed-out read (the publishable key alone) returns only public rows, or `42501` when `anon` has no grant.
-5. Delete each test user you created, by email, and name them in your answer: `aws amplifygen3 local backend user delete --email <email> --yes` (deployed: `aws amplifygen3 backend user delete --env preview --email <email> --yes`). The go-ahead for the test users covers it ([backend-auth-users.md](backend-auth-users.md)).
+5. Delete each test user you created, by email, and name them in your answer: `aws amplifygen3 local backend user delete --email <email> --yes` (deployed: `aws amplifygen3 backend user delete --env preview --email <email> --yes`). The go-ahead for the test users covers it: a test user you created is not the user's data ([backend-auth-users.md](backend-auth-users.md)).
 
 - The tables hold the app's real data. Never clean up with an unscoped `delete from <table>` or `truncate`: delete each test row by its key.
 - Confirm RLS is on: `aws amplifygen3 local db query "select relname, relrowsecurity from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'"`.

@@ -52,7 +52,7 @@ export const auth = defineAuth({
 });
 ```
 
-A trigger that writes `defineData` records goes through the data API: `a.schema({...}).authorization(allow => [allow.resource(postConfirmation)])`, then the data client in the handler. If the deploy reports a circular dependency between the auth, data and function stacks, set `resourceGroupName: 'auth'` in the trigger's `defineFunction`.
+A trigger that writes `defineData` records goes through the data API: `a.schema({...}).authorization(allow => [allow.resource(postConfirmation)])`, then the data client in the handler. Give the model an owner field (`UserProfile: a.model({ email: a.string(), profileOwner: a.string() }).authorization(allow => [allow.ownerDefinedIn('profileOwner')])`) and set it, or the user's own `UserProfile.list()` returns nothing. If the deploy reports a circular dependency between the auth, data and function stacks, set `resourceGroupName: 'auth'` in the trigger's `defineFunction`.
 
 ```typescript
 // amplify/auth/post-confirmation/handler.ts
@@ -66,7 +66,10 @@ const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
 Amplify.configure(resourceConfig, libraryOptions);
 const client = generateClient<Schema>();
 export const handler: PostConfirmationTriggerHandler = async (event) => {
-  await client.models.UserProfile.create({ email: event.request.userAttributes.email });
+  await client.models.UserProfile.create({
+    email: event.request.userAttributes.email,
+    profileOwner: `${event.request.userAttributes.sub}::${event.userName}`,
+  });
   return event;
 };
 ```
