@@ -40,7 +40,6 @@ a.model({ /* fields */ }).authorization(allow => [
   allow.authenticated().to(['read']), // any signed-in user
   allow.group('Admins'),              // Cognito group
   allow.custom(),                     // Lambda authorizer
-  allow.resource(myFunc),             // a defineFunction
 ])
 
 // Per-field rules override the model's

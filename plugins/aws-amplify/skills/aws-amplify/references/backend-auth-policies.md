@@ -48,6 +48,7 @@ Members who see each other (a shared list, a team): a policy on `list_members` t
 create schema private;
 create function private.my_list_ids() returns setof bigint language sql stable security definer set search_path = ''
   as $$ select list_id from public.list_members where user_id = (select auth.uid()) $$;
+revoke execute on function private.my_list_ids() from public, anon;
 grant usage on schema private to authenticated;
 grant execute on function private.my_list_ids() to authenticated;
 create policy "members_see_members" on public.list_members for select to authenticated

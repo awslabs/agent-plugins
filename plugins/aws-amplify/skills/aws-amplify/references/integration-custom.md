@@ -38,7 +38,7 @@ A `custom` integration connects only to an environment in `full` role-permission
 
 ### Quick start: another AWS resource by ARN
 
-If the app does not exist yet, start with [its role](#service-known-up-front-role-first-then-the-app) instead: then `full` mode never exposes a `PowerUserAccess` role. Amplify Gen 3 does not create the resource — bring one that already exists. If it does not exist yet, help the user create it with the plain AWS CLI first (`aws sqs create-queue`, `aws sns create-topic`, `aws dynamodb create-table`, …), then pass its ARN:
+If the app does not exist yet, start with [its role](#service-known-up-front-role-first-then-the-app) instead: then `full` mode never exposes a `PowerUserAccess` role. Amplify Gen 3 does not create the resource — bring one that already exists. If it does not exist yet, help the user create it with the plain AWS CLI first (`aws sqs create-queue`, `aws sns create-topic`, `aws dynamodb create-table`, …), after their yes, then pass its ARN:
 
 ```bash
 aws amplifygen3 integration connect custom --name orders_queue \
@@ -106,6 +106,7 @@ An app with a backend needs two more: `amplifygen3:Connect` (deployed server cod
 **Then roles, app, attach, connect.** Fill in `<env>` once per environment and create a role for each:
 
 ```bash
+# IAM resources: after the user's yes
 aws iam create-role --role-name my-app-preview-amplify --assume-role-policy-document file://trust.json   # the trust policy above
 aws iam put-role-policy --role-name my-app-preview-amplify --policy-name baseline --policy-document file://perms.json   # the baseline + the service's statements
 # the same two commands for production, with <env> = production

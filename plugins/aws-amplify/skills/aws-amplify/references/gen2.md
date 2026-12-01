@@ -42,7 +42,7 @@ By platform: Flutter, Swift and Android in `gen2-scaffolding.md`, `gen2-frontend
 
 Pre-flight checklist for every task; each fails silently or late. Each file in the table opens with its own common mistakes.
 
-- Setup: no `--once` in agent/CI (hangs); `npm run dev` before `amplify_outputs.json` exists; no `npm create amplify@latest -y` after a framework scaffold (the most common miss); configure in the wrong file or without the outputs import.
+- Setup: use `--once` in agent/CI (without it the sandbox keeps watching); run `npm run dev` only after `amplify_outputs.json` exists; run `npm create amplify@latest -y` after a framework scaffold (the most common miss); configure in the right file, with the outputs import.
 - Backend: resource not in `defineBackend()`.
 - Deploy: committed `amplify_outputs.json`; hardcoded or echoed secrets.
 

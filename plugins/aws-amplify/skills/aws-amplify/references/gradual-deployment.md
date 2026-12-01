@@ -155,7 +155,7 @@ Behavior to know:
 aws amplifygen3 deployment list --env production            # the canary is the newest SUCCEEDED one
 aws amplifygen3 deployment get -e production                 # the stable deployment (the routed one until the rollout ends) and the split
 aws amplifygen3 logs get --filter "ERROR" -e production
-aws amplifygen3 deployment abort -e production               # all traffic back on stable
+aws amplifygen3 deployment abort -e production               # all traffic back on stable (after the user's yes)
 # fix the code, then redeploy (after the user confirms)
 aws amplifygen3 deploy -e production
 ```

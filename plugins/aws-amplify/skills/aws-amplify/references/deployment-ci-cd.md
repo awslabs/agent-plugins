@@ -70,8 +70,10 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1, pinned to a commit
+        with:
+          persist-credentials: false                # no git token left on the runner
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1   # v7.1.0
         with:
           node-version: "22"
       - run: npm ci
@@ -81,7 +83,7 @@ jobs:
           curl -sSfo awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip   # -aarch64 on an Arm runner
           unzip -q awscliv2.zip && sudo ./aws/install --update
           aws --version && aws amplifygen3 help > /dev/null
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e   # v6.3.2
         with:
           role-to-assume: arn:aws:iam::123456789012:role/github-deploy
           aws-region: us-east-2                       # the Region the app lives in

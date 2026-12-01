@@ -24,7 +24,7 @@ const schema = a.schema({
 // client: const { data } = await client.queries.summarize({ text: '...' }); client.mutations.processOrder({ orderId })
 ```
 
-- `.handler()` only lets AppSync INVOKE the Lambda, which is the resolver and receives the GraphQL event. It gets no `TABLE_NAME`: use the Amplify data client inside it, or `addEnvironment('TABLE_NAME', backend.data.resources.tables['Todo'].tableName)`.
+- `.handler()` only lets AppSync INVOKE the Lambda, which is the resolver and receives the GraphQL event. It gets no `TABLE_NAME`: use the Amplify data client inside it. `addEnvironment('TABLE_NAME', backend.data.resources.tables['Todo'].tableName)` works only with `resourceGroupName: 'data'` on the function; otherwise it creates the circular dependency below.
 - You MUST NOT add a manual `grantReadData` for a `.handler()` function (circular dependency); use `allow.resource(fn)` with `resourceGroupName: 'data'`.
 - `event.identity` varies by auth mode: `const id = event.identity as { username?: string; sub?: string }`.
 - `a.handler.custom({ dataSource: 'NONE', entry })` fails deployment unless a data source of that name exists: use a Lambda handler, or add it in `backend.ts` with `backend.data.addNoneDataSource('NONE')`.
@@ -61,6 +61,10 @@ const accessLogs = (id: string) =>
 
 const api = new apigateway.RestApi(apiStack, 'MyRestApi', {        // REST v1: APIGatewayProxyHandler
   restApiName: 'my-rest-api',
+  defaultCorsPreflightOptions: {                                  // the browser sends Authorization: preflight
+    allowOrigins: ['https://app.example.com'],                      // the site's own origins, never '*'
+    allowMethods: ['GET'], allowHeaders: ['authorization', 'content-type'],
+  },
   deployOptions: {
     stageName: 'v1',
     throttlingRateLimit: 100, throttlingBurstLimit: 200,           // size these to the app's traffic
@@ -94,4 +98,4 @@ httpStage.accessLogSettings = {
 backend.addOutput({ custom: { restApiUrl: api.url, httpApiUrl: httpApi.url! } });
 ```
 
-The frontend reads the URL from `amplify_outputs.json` (`custom`) and sends the signed-in user's ID token as the `Authorization` header: `(await fetchAuthSession()).tokens?.idToken?.toString()`. Validate the request body in the function before using it.
+The REST handler also returns `Access-Control-Allow-Origin` (the site's origin) on every response, since a Lambda proxy integration sends no CORS headers itself. The frontend reads the URL from `amplify_outputs.json` (`custom`) and sends the signed-in user's ID token as the `Authorization` header: `(await fetchAuthSession()).tokens?.idToken?.toString()`. Validate the request body in the function before using it.

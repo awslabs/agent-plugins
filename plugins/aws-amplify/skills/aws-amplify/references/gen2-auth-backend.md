@@ -89,8 +89,11 @@ export const data = defineData({
     apiKeyAuthorizationMode: { expiresInDays: 7 }, // optional extra mode
   },
 });
+```
 
-// backend.ts: disable guest access
+Only when no rule uses `allow.guest()`, turn guest access off in `backend.ts`:
+
+```typescript
 const { cfnIdentityPool } = backend.auth.resources.cfnResources;
 cfnIdentityPool.allowUnauthenticatedIdentities = false;
 ```

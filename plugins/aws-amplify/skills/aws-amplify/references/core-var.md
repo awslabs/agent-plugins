@@ -6,7 +6,7 @@ Environment variables and secrets are managed with the CLI's `var` commands — 
 
 ```bash
 # Set a variable
-aws amplifygen3 var set NODE_ENV production
+aws amplifygen3 var set API_BASE_URL https://api.example.com
 
 # Set a secret: pipe the value on stdin (one trailing newline is dropped). Without a pipe the CLI asks
 # with a hidden prompt at a terminal, and an agent or CI shell fails: "A value is required for variable

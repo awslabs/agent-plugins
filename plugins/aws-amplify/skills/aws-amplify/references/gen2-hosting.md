@@ -8,8 +8,12 @@ Check `npx ampx --version`, `aws sts get-caller-identity`, Node.js `^18.19.0 || 
 
 ```bash
   # 1. App. --repository takes the repository's URL, https://github.com/<user>/<repo>
-APP_ID=$(aws amplify create-app --name my-app --repository "https://github.com/<user>/<repo>" \
-  --access-token "$(gh auth token)" --query 'app.appId' --output text)
+  # --platform WEB_COMPUTE for server-side rendering (Next.js SSR); WEB for a static site.
+  # The token comes from a file outside the project (a fine-grained token for this one repository),
+  # never on the command line; delete the file afterwards.
+APP_ID=$(aws amplify create-app --name my-app --platform WEB_COMPUTE \
+  --repository "https://github.com/<user>/<repo>" \
+  --access-token file://"$HOME/.amplify-gh-token" --query 'app.appId' --output text)
 
   # 2. IAM service role: all three steps required, else deploys fail with AccessDeniedException
 ROLE_NAME="AmplifyBackendRole-${APP_ID}"
@@ -83,4 +87,4 @@ aws amplify get-domain-association --app-id "$APP_ID" --domain-name example.com 
 ```
 
 - Custom domains: Amplify provisions the SSL certificate; you MUST add the CNAME records it returns to DNS for verification.
-- Rollback: `git revert HEAD --no-edit && git push origin main` (the push triggers a build), or `aws amplify start-job ... --job-type RELEASE`.
+- Rollback: `git revert HEAD --no-edit && git push origin main` (the push triggers a build; production after the user's yes). With auto-build off, run `aws amplify start-job ... --job-type RELEASE` after the push: on its own it rebuilds the branch's latest commit, the one being rolled back.

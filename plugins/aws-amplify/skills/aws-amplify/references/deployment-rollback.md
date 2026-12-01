@@ -25,6 +25,7 @@ For staged traffic shifting instead of a manual promote, see [gradual-deployment
 A rollback moves the environment's domain pointer to an earlier deployment. Nothing is rebuilt, so it is the fastest way to get a previous version serving again.
 
 ```bash
+# Production: after the user's yes.
 # Move the domain to the newest succeeded deployment created before the one serving
 aws amplifygen3 rollback --env production
 

@@ -68,6 +68,7 @@ Each log type delivered to S3 needs a bucket in your account. Name one with the 
 
 ```bash
 # Firewall logs to the app's managed bucket: reused from another environment, else created
+# (a new S3 bucket and a production change: after the user's yes)
 aws amplifygen3 logs-config edit --firewall-log-s3-sampling-rate 100 --managed-bucket -e production
 
 # Database logs to your own bucket (a name, or arn:aws:s3:::my-database-logs)

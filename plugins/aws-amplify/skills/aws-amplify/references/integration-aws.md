@@ -72,6 +72,7 @@ A different cluster per environment (a test one for `preview`, the real one for 
 With no cluster yet, create one with the AWS CLI and wait until it is `ACTIVE` before connecting: `integration connect dsql` refuses a cluster that is still being created (`The DSQL cluster is not in a usable state. It must be ACTIVE, IDLE, or INACTIVE`). `create-cluster` prints the `identifier` and `arn`:
 
 ```bash
+# a billable resource: after the user's yes
 aws dsql create-cluster --deletion-protection-enabled --region <region>
 aws dsql wait cluster-active --identifier <identifier> --region <region>
 ```

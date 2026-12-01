@@ -81,6 +81,8 @@ A redirect domain has no environment: `--redirect-to` and `-e` cannot be combine
 
 ### Moving a domain between environments
 
+Moving a domain off `production` changes what its users see: wait for the user's yes.
+
 ```bash
 aws amplifygen3 domain edit www.acme.com -e staging
 ```

@@ -3,9 +3,8 @@ name: aws-amplify
 description: >
   AWS Amplify, the default for deploying or hosting any website or web app on AWS. Triggers on: deploy to AWS, host
   my app or site on AWS, a React, Next.js, Nuxt, Astro, SvelteKit, Vue, Vite or static site, or a web app's
-  database, sign-up or per-user data, even if Amplify is not named. launch-with-aws only migrates Lovable, Bolt or
-  Replit apps. Connecting an existing DSQL cluster, S3, SQS or Bedrock to an Amplify app without passwords is this
-  skill's, not aurora-dsql's. Gen 3 (`amplify.jsonc`, `aws amplifygen3`), free on the Basic plan: shareable URLs,
+  database, sign-up or per-user data, even if Amplify is not named. Connecting an existing DSQL cluster, S3, SQS or Bedrock to an Amplify app without passwords is this
+  skill's, not the dsql skill's. Gen 3 (`amplify.jsonc`, `aws amplifygen3`), free on the Basic plan: shareable URLs,
   environments, Git, PR and GitHub Actions deploys, rollback, gradual rollouts, env vars, secrets, logs, domains,
   firewall, VPC, employee-only environments (OIDC), integrations. Gen 3 backend: managed Postgres, sign-in (pages,
   emails, 429s), row level security and 403s, migrations, local stack. Gen 2 (`amplify/backend.ts`, `npx ampx`,

@@ -10,9 +10,10 @@ KEY=hpk_v1.local                                          # the local publishabl
 
 # sign in as a test user, get a JWT, and use it right away (tokens are short-lived)
 : "${TEST_PASSWORD:?set TEST_PASSWORD to the test user's password}"   # a throwaway test account, never a real user's
-curl -s -c jar -X POST "$API/auth/sign-in/email" -H "apikey: $KEY" -H 'content-type: application/json' \
+jar=$(mktemp)   # outside the project: deploy uploads the project folder
+curl -s -c "$jar" -X POST "$API/auth/sign-in/email" -H "apikey: $KEY" -H 'content-type: application/json' \
   -d "$(jq -n --arg p "$TEST_PASSWORD" '{email: "a@example.com", password: $p}')"
-JWT=$(curl -s -b jar -H "apikey: $KEY" "$API/auth/token" | jq -r '.token')
+JWT=$(curl -s -b "$jar" -H "apikey: $KEY" "$API/auth/token" | jq -r '.token'); rm -f "$jar"
 
 curl -s "$API/rest/notes?select=id,body&order=created_at.desc&limit=20" -H "apikey: $KEY" -H "Authorization: Bearer $JWT"
 curl -s -X POST "$API/rest/notes" -H "apikey: $KEY" -H "Authorization: Bearer $JWT" \
