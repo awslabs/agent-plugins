@@ -1,4 +1,13 @@
-"""Regression tests for the deploy-on-aws draw.io runtime."""
+"""Regression tests for the deploy-on-aws draw.io fixers under defusedxml.
+
+`defusedxml.ElementTree` exports only the parsing entry points, not `Element`,
+`ElementTree`, or `indent`, so the fixers must never resolve those names from it
+(#154, #167, #304). The unified pipeline loads fixer modules by file path and must
+register them in `sys.modules` before executing them, or their `@dataclass`
+definitions fail to resolve postponed annotations.
+
+Run: pytest tools/evals/deploy-on-aws/scripts/test_drawio_runtime.py
+"""
 
 from __future__ import annotations
 
@@ -14,7 +23,7 @@ from unittest import mock
 import defusedxml.ElementTree as ET
 
 
-LIB_DIR = Path(__file__).resolve().parents[1] / "lib"
+LIB_DIR = Path(__file__).resolve().parents[4] / "plugins/deploy-on-aws/scripts/lib"
 MISSING = object()
 FIXTURE = """\
 <mxfile host="Electron">

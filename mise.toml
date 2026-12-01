@@ -78,10 +78,6 @@ run = [
 # VALIDATION
 # =============
 
-[tasks."test:deploy-on-aws-diagrams"]
-description = "Run deploy-on-aws diagram runtime regression tests"
-run = "uv run --with-requirements plugins/deploy-on-aws/scripts/requirements.txt python -m unittest discover -s plugins/deploy-on-aws/scripts/tests -p 'test_*.py'"
-
 [tasks."validate:refs"]
 description = "Detect broken links and orphaned reference files"
 run = "uv run tools/validate-references.py"
@@ -97,7 +93,6 @@ run = "uv run tools/validate-urls.py"
 [tasks.validate]
 description = "Run all validation checks"
 run = [
-    { task = "test:deploy-on-aws-diagrams" },
     { task = "validate:refs" },
     { task = "validate:size" }
 ]
@@ -120,7 +115,9 @@ description = "Run Python unit tests with pytest (ephemeral, no repo dependency)
 # run only — nothing is added to the repo's declared deps. pytest handles
 # discovery/parametrize/fixtures natively. Exit code 5 = "no tests collected",
 # which we treat as success so the build never breaks when tests are absent.
-run = "uv run --with pytest pytest tools plugins || [ $? -eq 5 ]"
+# --with-requirements installs the deploy-on-aws scripts' declared runtime deps
+# (defusedxml) into that same throwaway env so their regression tests can import them.
+run = "uv run --with pytest --with-requirements plugins/deploy-on-aws/scripts/requirements.txt pytest tools plugins || [ $? -eq 5 ]"
 
 [tasks."test:node"]
 description = "Run Node (JS/TS) unit tests when a package.json defines them"
