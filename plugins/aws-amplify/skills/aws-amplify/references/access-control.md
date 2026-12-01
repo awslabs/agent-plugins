@@ -203,9 +203,9 @@ Provider config:
   RefreshTokenStrategy:   NO_SCOPE
 
 Access control enabled on:
-  ENV         SCOPE       RULE                    STATUS
-  preview     all         any-authenticated-user  ENABLED
-  production  non-active  any-authenticated-user  ENABLED
+  ENVIRONMENT  SCOPE       RULE                    STATUS
+  preview      all         any-authenticated-user  ENABLED
+  production   non-active  any-authenticated-user  ENABLED
 ```
 
 ### Environment-level view (with --env)

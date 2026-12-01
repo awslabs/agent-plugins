@@ -291,7 +291,7 @@ amplify.jsonc contains invalid JSON: <parser detail>
 | `254` | Another service error |
 | `255` | Anything else |
 
-A `local` command's error also names its `kind`. `local run` exits with its dev server's own non-zero code, and `db connect` and `local db connect` with psql's: [backend-local-commands.md](backend-local-commands.md#scripting-json-output-and-exit-codes).
+The installed CLI lists these codes in `aws help return-codes`. A `local` command's error also names its `kind`. `local run` exits with its dev server's own non-zero code, and `db connect` and `local db connect` with psql's: [backend-local-commands.md](backend-local-commands.md#scripting-json-output-and-exit-codes).
 
 For `logs`: a missing deployment, an environment with no deployments, or `--active` before the first deploy exits `249`; an unparseable `--since`, `--start-time`, `--end-time` or `--timeout` exits `252`, and so does `--branch-arn` with a `--log-type` other than `database` (`--branch-arn requires --log-type database.`) or with a value that is not a branch ARN (`--branch-arn "<arn>" is not a branch ARN. ...`); CloudWatch throttling gets 5 attempts (1, 2, 4 and 8 s waits between them), then exits `244` (the CLI reports it as a network error, not as `246`); wait before retrying.
 
@@ -315,7 +315,7 @@ A failed `aws amplifygen3 deploy` prints the deployment's `StatusReason`, capped
 aws amplifygen3 logs get --log-type deployment --deployment-id <id> --app <app> --env production
 ```
 
-A failed deployment's `deployment get` (text output, not `--output json`) shows its `Reason code` and `Reason` and ends with the same command. Run it as printed: it stays correct after later deploys move the "latest" pointer. For an app with a backend it also shows a `Migrations` block (the migration step's status and the applied and skipped migration names); the migration lines themselves (`[migrate]`) are in the log the command prints. The long forms are equivalent to `-d <id> -a <app> -e production`. Do not use `--active` here: a failed build never becomes active, so it shows the previous working deployment. See [Deployment Scope](#deployment-scope).
+A failed deployment's `deployment get` (text output, not `--output json`) shows its `Reason code` and `Reason` and ends with the same command, under `Next:` as `See the full deployment log:`. Run it as printed: it stays correct after later deploys move the "latest" pointer. For an app with a backend it also shows a `Migrations` block (the migration step's status and the applied and skipped migration names); the migration lines themselves (`[migrate]`) are in the log the command prints. The long forms are equivalent to `-d <id> -a <app> -e production`. Do not use `--active` here: a failed build never becomes active, so it shows the previous working deployment. See [Deployment Scope](#deployment-scope).
 
 ### Watch a build finish without re-running the deploy
 

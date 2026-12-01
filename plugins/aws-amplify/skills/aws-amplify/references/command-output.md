@@ -48,7 +48,7 @@ Key fields: deployment ID (e.g. `rn1o6fcq0v`), the site URL (`Visit:`) and the c
 
 On success, writes `amplify.jsonc` to the app root. Confirm by checking it exists. App state (name, region) is tracked server-side, not in a local directory. A `.amplify/` directory is not created by `create`; it is build output (see [getting-started.md](getting-started.md) "Framework Adapters"). When the `deploy` block builds into `.amplify`, `create` adds `/.amplify/` to the `.gitignore` beside `amplify.jsonc` and prints `Added /.amplify/ to <path> (build output).` With `--output json` it prints one document naming the app and its config file, and this summary, adapter steps included, goes to stderr ([cli-json-output.md](cli-json-output.md#create-env-create-var-set-var-unset-var-upload-var-download)).
 
-`create`, `local init` and a `deploy` that creates the app end with a tip, `Using an AI coding agent? Install the Amplify Gen 3 skill ...`, and an `npx skills add ...` command (on stderr when the command prints JSON). It is for an agent that has no Amplify Gen 3 skill: with this skill loaded, don't run it.
+`create`, `local init` and a `deploy` that creates the app end with a tip, `Using an AI coding agent? Install the Amplify Gen 3 skill ...`, and the command `aws agent-toolkit add-skill --skill-name aws-amplify` (on stderr when the command prints JSON). It is for an agent that has no Amplify Gen 3 skill: with this skill loaded, don't run it.
 
 ### aws amplifygen3 integration connect
 
@@ -147,7 +147,7 @@ After each action, confirm success:
 | `aws amplifygen3 domain verify --watch --timeout <t>` | Exit 0 with `active`: the domain is live. Exit 255 means it failed (`error`) or `<t>` ran out first (`Timed out waiting for <domain> to verify.`) |
 | `aws amplifygen3 domain edit <domain> -e <env>` | `aws amplifygen3 domain get <domain>` shows the new environment |
 | `aws amplifygen3 deploy -e production` | Output prints `DeploymentID <id> created in Environment production!`, then the `Visit:` and `Monitor:` lines |
-| `aws amplifygen3 env create --name <env>` | Output prints `✓ Created environment '<env>' in app '<app>'` (with `--git-branch`, then `Tracks branches: <patterns>`), then `To deploy to it:` with `aws amplifygen3 deploy -e <env>` on the next line |
+| `aws amplifygen3 env create --name <env>` | Output prints `✓ Created environment '<env>' in app '<app>'` (with `--git-branch`, then `Tracks branches: <patterns>`), then a `Next:` section whose `Deploy to it:` step has `aws amplifygen3 deploy -e <env>` on the line under it |
 | `aws amplifygen3 app edit --git` | `aws amplifygen3 app get` shows `Repository:` and `Branch:` rows; output ends with `✓ Environment branches updated:` |
 | `aws amplifygen3 app edit --git ""` | `aws amplifygen3 app get` shows no `Repository:` or `Branch:` rows; `env get --env <env> --output json` has no `SourceConfig` |
 | `aws amplifygen3 env edit --git-branch` | `aws amplifygen3 env get --env <env> --output json` shows `SourceConfig.GitSource` (`BranchMatchPatterns`, `DeploymentTriggerEvents`); the text `env get` shows them as `Git branches:` and the `Deploy on ...:` lines |

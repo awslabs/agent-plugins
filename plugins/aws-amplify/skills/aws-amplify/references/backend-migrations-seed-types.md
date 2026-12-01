@@ -22,7 +22,7 @@ aws amplifygen3 local reset --yes              # once the user agrees
 aws amplifygen3 local reset --seed --yes       # ...then run ./seed.sql
 ```
 
-- **Destructive:** it drops every object in `public` (tables, views, functions, types), deletes the sign-in users with their sessions, clears the migration record and the captured Mailpit mail, then re-applies every migration (and, with `--seed`, `./seed.sql`). Ask the user first. Without `--yes`, where it can't ask (stdout not a terminal, or `CI=true`, which the CLI sets in an agent session it recognizes unless `CI` is set), it changes nothing and fails `confirmation_required` (exit 252); at a terminal it asks y/N, and a no changes nothing and exits 0.
+- **Destructive:** it drops every object in `public` (tables, views, functions, types), deletes the sign-in users with their sessions, clears the migration record and the captured Mailpit mail, then re-applies every migration (and, with `--seed`, `./seed.sql`). Ask the user first. Without `--yes`, where it can't ask (stdout not a terminal, or `CI=true`, which the CLI sets in an agent session it recognizes unless `CI` is set), it changes nothing and fails `confirmation_required` (exit 252); at a terminal it asks y/N, and a no changes nothing and exits 0 (`The local data for '<name>' was not reset.`).
 - Needs the stack running: otherwise it fails `not_running` (exit 253) before asking.
 - It is the local escape hatch after an edited migration or a messy experiment. It never touches the cloud.
 
