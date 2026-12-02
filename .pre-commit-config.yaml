@@ -84,9 +84,7 @@ repos:
     hooks:
     -   id: zizmor
         # Runs offline (no GitHub API calls) and only on changed workflow/action
-        # files (pre-commit passes changed filenames). The repo has a pre-existing
-        # findings backlog (#221) — those surface only when the relevant workflow
-        # is edited, enforcing "leave it better than you found it" on touched files.
+        # files (pre-commit passes changed filenames).
         args: [ --offline ]
 
 -   repo: local

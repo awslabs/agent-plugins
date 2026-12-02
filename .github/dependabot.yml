@@ -9,5 +9,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # Wait before proposing a freshly published release so a compromised or
+    # yanked version has time to be caught upstream (zizmor dependabot-cooldown).
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "chore(deps): update github-actions"
