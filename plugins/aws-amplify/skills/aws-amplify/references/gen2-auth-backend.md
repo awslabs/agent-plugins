@@ -44,11 +44,7 @@ import { preSignUp } from './pre-sign-up/resource';   // defineFunction({ name: 
 import { postConfirmation } from './post-confirmation/resource';
 export const auth = defineAuth({
   loginWith: { email: true },
-  triggers: {
-    preSignUp, postConfirmation,
-    // also: preAuthentication, postAuthentication, createAuthChallenge, defineAuthChallenge,
-    // verifyAuthChallengeResponse, preTokenGeneration, customMessage, userMigration
-  },
+  triggers: { preSignUp, postConfirmation }, // also: preAuthentication, postAuthentication, createAuthChallenge, defineAuthChallenge, verifyAuthChallengeResponse, preTokenGeneration, customMessage, userMigration
 });
 ```
 
@@ -66,10 +62,8 @@ const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
 Amplify.configure(resourceConfig, libraryOptions);
 const client = generateClient<Schema>();
 export const handler: PostConfirmationTriggerHandler = async (event) => {
-  await client.models.UserProfile.create({
-    email: event.request.userAttributes.email,
-    profileOwner: `${event.request.userAttributes.sub}::${event.userName}`,
-  });
+  const { email, sub } = event.request.userAttributes;
+  await client.models.UserProfile.create({ email, profileOwner: `${sub}::${event.userName}` });
   return event;
 };
 ```

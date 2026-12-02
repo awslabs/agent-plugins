@@ -61,10 +61,8 @@ const accessLogs = (id: string) =>
 
 const api = new apigateway.RestApi(apiStack, 'MyRestApi', {        // REST v1: APIGatewayProxyHandler
   restApiName: 'my-rest-api',
-  defaultCorsPreflightOptions: {                                  // the browser sends Authorization: preflight
-    allowOrigins: ['https://app.example.com'],                      // the site's own origins, never '*'
-    allowMethods: ['GET'], allowHeaders: ['authorization', 'content-type'],
-  },
+  defaultCorsPreflightOptions: { allowOrigins: ['https://app.example.com'], // the site's own origins, never '*'
+    allowMethods: ['GET'], allowHeaders: ['authorization', 'content-type'] }, // the browser sends Authorization: preflight
   deployOptions: {
     stageName: 'v1',
     throttlingRateLimit: 100, throttlingBurstLimit: 200,           // size these to the app's traffic
