@@ -43,7 +43,7 @@ aws amplifygen3 deployment abort -e production
 
 The rollout is keyed by the environment, not by a deployment id. There is at most one rollout in progress per environment at a time.
 
-A rollout moves traffic from a stable deployment, so an environment with no active deployment has nothing to split: its first deployment serves all traffic at once and starts no rollout. Its `deploy` output does not end with the `deployment get --watch` command, and `deployment get` shows no Rollout block. The preset applies from the next deployment.
+A rollout moves traffic from a stable deployment, so an environment with no active deployment has nothing to split: its first deployment serves all traffic at once and starts no rollout. Its `deploy` output does not end with the `deployment get --watch` command, and `deployment get` shows no Rollout block. The preset applies from the next deployment. When the user asks for both a rollout and a deploy, set the preset, tell them this first deployment serves all traffic at once and the rollout starts with the next one, then deploy (production after their yes, Critical Rule 3).
 
 ## Rollout Presets
 
