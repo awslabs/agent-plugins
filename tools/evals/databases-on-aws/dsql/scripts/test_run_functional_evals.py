@@ -480,6 +480,37 @@ def test_redaction_bounds_decoded_json_keys(monkeypatch) -> None:
     )
 
 
+def test_login_session_metadata_is_not_an_environment_secret(monkeypatch) -> None:
+    # systemd-logind, desktops, and terminals export "session" variables whose
+    # values are ordinary words. Redacting them scrubbed "user" from every
+    # protocol error on Linux workstations.
+    monkeypatch.setenv("XDG_SESSION_CLASS", "user")
+    monkeypatch.setenv("DESKTOP_SESSION", "gnome")
+    monkeypatch.setenv("TERM_SESSION_ID", "w0t0p0:0123")
+    monkeypatch.setenv("AWS_SESSION_TOKEN", "still-a-session-secret")
+    monkeypatch.setenv("CUSTOM_SESSION_TOKEN", "still-a-custom-secret")
+
+    # Compare through plain lists so a failure message never prints the
+    # collected set, which holds the real secrets of whoever runs the suite.
+    collected = RUNNER._environment_secret_values()
+    wrongly_collected = [
+        value for value in ("user", "gnome", "w0t0p0:0123") if value in collected
+    ]
+    assert wrongly_collected == []  # nosec B101
+    missed = [
+        secret
+        for secret in ("still-a-session-secret", "still-a-custom-secret")
+        if secret not in collected
+    ]
+    assert missed == []  # nosec B101
+
+    message = "user content block has unsupported type"
+    assert RUNNER._redact_text(message) == message  # nosec B101
+    assert "still-a-session-secret" not in RUNNER._redact_text(  # nosec B101
+        "token still-a-session-secret leaked"
+    )
+
+
 def test_redaction_covers_sigv4_signature_names() -> None:
     for sensitive_key in (
         "X-Amz-Signature",
