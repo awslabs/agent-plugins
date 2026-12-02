@@ -27,8 +27,9 @@ LIB = PLUGIN / "scripts/lib"
 REQUIREMENTS = PLUGIN / "scripts/requirements.txt"
 FIXERS = ("fix_icon_colors.py", "fix_nesting.py", "fix_step_badges.py", "post_process_drawio.py")
 
-# Every fixer has something to rewrite: a black service icon (fix_icon_colors)
-# and a step badge overlapping it (fix_step_badges). Written unindented so the
+# Every fixer has something to rewrite: a black service icon (fix_icon_colors),
+# a step badge overlapping it (fix_step_badges), and a Region group with
+# container=1 holding a child (fix_nesting). Written unindented so the
 # pretty-printer's output is observable.
 FIXTURE = (
     '<mxfile host="Electron"><diagram name="Page-1"><mxGraphModel><root>'
@@ -42,6 +43,11 @@ FIXTURE = (
     '<mxCell id="lambda" parent="svc" vertex="1" style="shape=mxgraph.aws4.resourceIcon;'
     'resIcon=mxgraph.aws4.lambda;fillColor=#000000;">'
     '<mxGeometry x="36" y="24" width="48" height="48" as="geometry"/></mxCell>'
+    '<mxCell id="region" parent="cloud" vertex="1" style="shape=mxgraph.aws4.group;'
+    'grIcon=mxgraph.aws4.group_region;container=1;fillColor=none;strokeColor=#00A4A6;dashed=1;">'
+    '<mxGeometry x="200" y="20" width="300" height="300" as="geometry"/></mxCell>'
+    '<mxCell id="db" parent="region" vertex="1" value="DB" style="rounded=1;whiteSpace=wrap;">'
+    '<mxGeometry x="20" y="40" width="80" height="40" as="geometry"/></mxCell>'
     '<mxCell id="badge1" parent="1" vertex="1" value="1" style="ellipse;fillColor=#007CBD;'
     'fontColor=#FFFFFF;">'
     '<mxGeometry x="140" y="130" width="24" height="24" as="geometry"/></mxCell>'
@@ -103,10 +109,6 @@ def test_fixer_runs_and_rewrites_under_declared_defusedxml(tmp_path, fixer):
     assert run.returncode == 0, run.stdout + run.stderr  # nosec B101
     assert "Traceback" not in run.stderr, run.stderr  # nosec B101
     after = diagram.read_text(encoding="utf-8")
-    if fixer == "fix_nesting.py":
-        # Nothing to fix in this fixture; the point is that it loads and exits 0.
-        assert after == before  # nosec B101
-        return
     assert "Written:" in run.stdout, run.stdout  # nosec B101
     assert after != before  # nosec B101
     if fixer != "post_process_drawio.py":
@@ -123,6 +125,19 @@ def test_icon_colors_fixed_in_output(tmp_path):
     run = run_in_plugin_env(str(LIB / "fix_icon_colors.py"), str(diagram), cwd=tmp_path)
     assert run.returncode == 0, run.stdout + run.stderr  # nosec B101
     assert "fillColor=#ED7100" in diagram.read_text(encoding="utf-8")  # nosec B101
+
+
+def test_region_container_flattened_in_output(tmp_path):
+    diagram = write_fixture(tmp_path)
+    run = run_in_plugin_env(str(LIB / "fix_nesting.py"), str(diagram), cwd=tmp_path)
+    assert run.returncode == 0, run.stdout + run.stderr  # nosec B101
+    after = diagram.read_text(encoding="utf-8")
+    # The Region is demoted to decoration and its child is re-parented to the
+    # Region's parent with absolute coordinates (child offset + Region origin).
+    assert "group_region" in after and "container=0;" in after  # nosec B101
+    assert "container=1" not in after  # nosec B101
+    assert 'id="db" parent="cloud"' in after  # nosec B101
+    assert 'x="220.0" y="60.0" width="80" height="40"' in after  # nosec B101
 
 
 def test_unified_pipeline_dry_run_is_non_mutating(tmp_path):
