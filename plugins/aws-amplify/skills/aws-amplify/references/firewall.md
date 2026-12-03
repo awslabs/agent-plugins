@@ -213,8 +213,9 @@ Then create the Web ACL, associate it, and verify:
 
 ```bash
 # 1. Create the Web ACL yourself (CLOUDFRONT scope, us-east-1), passing the rules file you wrote
-#    (a billable resource: after the user's yes). Its data protection hashes the credential headers and
-#    replaces the query string with REDACTED in its logs and sampled requests, as the managed firewall does.
+#    (a billable resource: after the user's yes). Its data protection hashes the credential headers in its
+#    logs and sampled requests, and replaces the query string with REDACTED in its logs, as the managed
+#    firewall does (a sampled request carries only the URI path).
 aws wafv2 create-web-acl --scope CLOUDFRONT --region us-east-1 \
   --name my-app-waf --default-action Allow={} \
   --visibility-config SampledRequestsEnabled=true,CloudWatchMetricsEnabled=true,MetricName=my-app-waf \
@@ -245,7 +246,7 @@ To reuse an existing Web ACL instead of creating one, check four things first, s
 - **Not already attached to another app.** A Web ACL maps to at most one Amplify Gen 3 app; it cannot be shared or reused across apps. If it already protects another app, the associate is rejected — use a Web ACL that is free, or create one. `aws wafv2 get-permission-policy --resource-arn <web-acl-arn>` shows which app, if any, it already grants.
 - **Fits your plan.** Its rules must stay within the plan's per-Web-ACL rule budget and use only capabilities your plan includes — Bot Control, Fraud Control, advanced DDoS, and regex / JS-challenge rules each need a higher paid plan, and a custom firewall needs a paid plan at all. If the Web ACL uses a capability your plan does not include, remove that rule or move to a higher plan first.
 
-Check its data protection too (`--query WebACL.DataProtectionConfig` on that `get-web-acl`): with none, its sampled requests show credential headers in clear text, so add step 1's with `aws wafv2 update-web-acl`, which replaces the whole Web ACL (pass every setting `get-web-acl` returns, and its `LockToken`).
+One more check, which the association does not make: its data protection (`--query WebACL.DataProtectionConfig` on that `get-web-acl`). With none, its sampled requests show credential headers in clear text: after the user's yes, add step 1's with `aws wafv2 update-web-acl`, which replaces the whole Web ACL (pass every setting `get-web-acl` returns, and its `LockToken`).
 
 When all four hold, attach and verify it the same way as a new Web ACL: `aws amplifygen3 app edit --firewall-web-acl <arn>`, then `aws amplifygen3 app get`.
 

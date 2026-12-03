@@ -25,7 +25,7 @@ A job with a GitHub `environment:` sends `repo:<owner>/<repo>:environment:<name>
 
 ## Permissions policy
 
-Every push the trust policy admits can use this role, so give it only what `deploy` needs, for one app's environment. Never attach `iam:*`, `amplifygen3:*` or a managed policy such as `PowerUserAccess`. Fill in the Region, account, app and environment:
+Every push the trust policy admits can use this role, so give it only what `deploy` needs, for one app's environment. Never attach `iam:*`, `amplifygen3:*` or a managed policy such as `PowerUserAccess`; the one exception is `AmplifyBackendDeployFullAccess`, for a Gen 2 backend's `ampx pipeline-deploy` ([gen2.md](gen2.md#with-gen-3-hosting)). Fill in the Region, account, app and environment:
 
 ```json
 {
