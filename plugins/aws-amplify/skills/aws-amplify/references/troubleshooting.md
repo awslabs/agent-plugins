@@ -23,6 +23,7 @@ Defaults and names that agents most often get wrong. Check these first when a co
 | A deployment stuck in progress or cancelled; pushes or PRs that deploy nothing; one commit built twice; an environment URL that serves another branch; production using preview's resources | [troubleshooting-deploy-state.md](troubleshooting-deploy-state.md): Deployment State Issues; Preview Not Deploying; Same Commit Built Twice; Environment URL Serves Another Branch; Production Using Wrong Resources |
 | An error message from a command (credentials, app names, deployment ids, quotas, roles) or from `integration connect` | [troubleshooting-errors.md](troubleshooting-errors.md): Common Error Messages; Integration Connect Errors |
 | An error from connecting a repository or setting an environment's tracked branches and deploy triggers | [troubleshooting-git.md](troubleshooting-git.md) |
+| A deploy from CI refused with `not authorized to perform: amplifygen3:<action>`, or the IAM role a GitHub Actions workflow assumes | [deployment-ci-role.md](deployment-ci-role.md): Trust policy; Permissions policy |
 | A deployed backend (Postgres, sign-in, Data API) | `backend-troubleshooting-<name>.md`: [backend-overview.md](backend-overview.md) names each |
 
 ## CLI Not Available

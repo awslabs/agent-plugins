@@ -213,11 +213,13 @@ Then create the Web ACL, associate it, and verify:
 
 ```bash
 # 1. Create the Web ACL yourself (CLOUDFRONT scope, us-east-1), passing the rules file you wrote
-#    (a billable resource: after the user's yes).
+#    (a billable resource: after the user's yes). Its data protection hashes the credential headers and
+#    replaces the query string with REDACTED in its logs and sampled requests, as the managed firewall does.
 aws wafv2 create-web-acl --scope CLOUDFRONT --region us-east-1 \
   --name my-app-waf --default-action Allow={} \
   --visibility-config SampledRequestsEnabled=true,CloudWatchMetricsEnabled=true,MetricName=my-app-waf \
-  --rules file://rules.json
+  --rules file://rules.json \
+  --data-protection-config '{"DataProtections": [{"Field": {"FieldType": "SINGLE_HEADER", "FieldKeys": ["authorization", "cookie", "x-api-key", "apikey", "x-amplifygen3-session"]}, "Action": "HASH"}, {"Field": {"FieldType": "QUERY_STRING"}, "Action": "SUBSTITUTION"}]}'
 
 # 2. Associate it with the app. Take the ARN from the create output.
 aws amplifygen3 app edit --firewall-web-acl arn:aws:wafv2:us-east-1:123456789012:global/webacl/my-app-waf/abc123
@@ -243,6 +245,8 @@ To reuse an existing Web ACL instead of creating one, check four things first, s
 - **Not already attached to another app.** A Web ACL maps to at most one Amplify Gen 3 app; it cannot be shared or reused across apps. If it already protects another app, the associate is rejected — use a Web ACL that is free, or create one. `aws wafv2 get-permission-policy --resource-arn <web-acl-arn>` shows which app, if any, it already grants.
 - **Fits your plan.** Its rules must stay within the plan's per-Web-ACL rule budget and use only capabilities your plan includes — Bot Control, Fraud Control, advanced DDoS, and regex / JS-challenge rules each need a higher paid plan, and a custom firewall needs a paid plan at all. If the Web ACL uses a capability your plan does not include, remove that rule or move to a higher plan first.
 
+Check its data protection too (`--query WebACL.DataProtectionConfig` on that `get-web-acl`): with none, its sampled requests show credential headers in clear text, so add step 1's with `aws wafv2 update-web-acl`, which replaces the whole Web ACL (pass every setting `get-web-acl` returns, and its `LockToken`).
+
 When all four hold, attach and verify it the same way as a new Web ACL: `aws amplifygen3 app edit --firewall-web-acl <arn>`, then `aws amplifygen3 app get`.
 
 ### What a successful response means
@@ -262,7 +266,7 @@ Request visibility depends on which firewall is active.
 | Firewall | How to inspect requests |
 |---|---|
 | Managed (Secured by default) | `aws amplifygen3 logs get --log-type firewall` — each request's `ALLOW` or `BLOCK` and the rule that decided it; rules that only counted are under `ruleGroupList[].nonTerminatingMatchingRules`. Per environment (`-e <env>`), like access logs; `-d` only picks that deployment's environment. Delivery is off until you set a firewall-log sampling rate (see below). |
-| Custom (your Web ACL) | **Its own AWS WAF logs, once its logging is on; with logging off, WAF `GetSampledRequests`.** AWS WAF writes them to a CloudWatch Logs log group in your account whose name starts with `aws-waf-logs-`, in `us-east-1`. Turn it on from the Amplify Gen 3 console's Security page, or with `aws logs create-log-group --region us-east-1 --log-group-name aws-waf-logs-<name> --kms-key-id <key-arn>` (a KMS key whose policy lets CloudWatch Logs use it) and `aws logs put-retention-policy --region us-east-1 --log-group-name aws-waf-logs-<name> --retention-in-days <days>`, then `aws wafv2 put-logging-configuration --region us-east-1 --logging-configuration '{"ResourceArn": "<web-acl-arn>", "LogDestinationConfigs": ["<log-group-arn>"], "RedactedFields": [{"SingleHeader": {"Name": "authorization"}}, {"SingleHeader": {"Name": "cookie"}}, {"SingleHeader": {"Name": "x-amplifygen3-session"}}, {"QueryString": {}}]}'`. Unlike the managed firewall's logs, these hash nothing: redact every header that carries a credential (add `apikey` and `x-api-key` when requests send them), and the query string, which carries reset tokens, OAuth codes and presigned URL signatures. CloudWatch Logs charges apply. `logs get` does not read that group: use `aws logs filter-log-events --region us-east-1 --log-group-name aws-waf-logs-<name>`. With logging off, use WAF `GetSampledRequests` in the AWS WAF console: a weighted sample from at most the last 3 hours, not a complete record. |
+| Custom (your Web ACL) | **Its own AWS WAF logs, once its logging is on; with logging off, WAF `GetSampledRequests`.** AWS WAF writes them to a CloudWatch Logs log group in your account whose name starts with `aws-waf-logs-`, in `us-east-1`. Turn it on from the Amplify Gen 3 console's Security page, or with `aws logs create-log-group --region us-east-1 --log-group-name aws-waf-logs-<name> --kms-key-id <key-arn>` (a KMS key whose policy lets CloudWatch Logs use it) and `aws logs put-retention-policy --region us-east-1 --log-group-name aws-waf-logs-<name> --retention-in-days <days>`, then `aws wafv2 put-logging-configuration --region us-east-1 --logging-configuration '{"ResourceArn": "<web-acl-arn>", "LogDestinationConfigs": ["<log-group-arn>"], "RedactedFields": [{"SingleHeader": {"Name": "authorization"}}, {"SingleHeader": {"Name": "cookie"}}, {"SingleHeader": {"Name": "x-amplifygen3-session"}}, {"QueryString": {}}]}'`. The Web ACL's data protection (step 1 above) covers these logs and `GetSampledRequests`; `RedactedFields` covers only the logs, so a Web ACL without data protection shows the credential headers in clear text in its sampled requests. Redact every header that carries a credential (add `apikey` and `x-api-key` when requests send them), and the query string, which carries reset tokens, OAuth codes and presigned URL signatures. CloudWatch Logs charges apply. `logs get` does not read that group: use `aws logs filter-log-events --region us-east-1 --log-group-name aws-waf-logs-<name>`. With logging off, use WAF `GetSampledRequests` in the AWS WAF console: a weighted sample from at most the last 3 hours, not a complete record. |
 
 **Managed firewall log delivery is off until you enable it.** CloudWatch firewall-log delivery starts only once a sampling rate is set, so `logs get --log-type firewall` finds no logs on an app that never enabled it, and says so: `No firewall logs exist for environment '<env>'. Their delivery to CloudWatch is off (...)`, with the `logs-config edit` command that turns it on. Turn it on, then read:
 

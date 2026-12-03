@@ -9,8 +9,10 @@ Check `npx ampx --version`, `aws sts get-caller-identity`, Node.js `^18.19.0 || 
 ```bash
   # 1. App. --repository takes the repository's URL, https://github.com/<user>/<repo>
   # --platform WEB_COMPUTE for server-side rendering (Next.js SSR); WEB for a static site.
-  # The token comes from a file outside the project, never the command line: the user saves a fine-grained
-  # token for this one repository to ~/.amplify-gh-token (mode 600, no trailing newline); you never see it.
+  # First the user installs the Amplify GitHub App on the repository's account, selecting the repository
+  # (https://github.com/apps/aws-amplify-<region>/installations/new), and creates a personal access token
+  # with the admin:repo_hook scope. The token comes from a file outside the project, never the command line:
+  # the user saves it to ~/.amplify-gh-token (mode 600, no trailing newline); you never see it.
 APP_ID=$(aws amplify create-app --name my-app --platform WEB_COMPUTE \
   --repository "https://github.com/<user>/<repo>" \
   --access-token file://"$HOME/.amplify-gh-token" --query 'app.appId' --output text)

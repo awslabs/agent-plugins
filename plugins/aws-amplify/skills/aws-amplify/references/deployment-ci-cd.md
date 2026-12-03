@@ -11,7 +11,7 @@
 
 ## Prebuilt Asset Deployment
 
-Skip the server-side build by deploying prebuilt assets — build once, deploy the same artifact to several environments.
+Skip the server-side build by deploying prebuilt assets. One artifact serves several environments only when its browser code has no per-environment values: browser variables, and a backend's URL and publishable key (Backend Rule 5), are fixed when it is built (below).
 
 ```bash
 # Build locally with the app's deploy.build command, then deploy deploy.output_directory
@@ -90,25 +90,8 @@ jobs:
       - run: aws amplifygen3 deploy -e production
 ```
 
-The role's trust policy must limit it to this repository and branch: any GitHub repository's workflow can get a token with this audience, so without the `sub` condition any of them could assume the role. It needs GitHub's OIDC provider (`token.actions.githubusercontent.com`, audience `sts.amazonaws.com`) registered in IAM:
-
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [{
-    "Effect": "Allow",
-    "Principal": { "Federated": "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com" },
-    "Action": "sts:AssumeRoleWithWebIdentity",
-    "Condition": { "StringEquals": {
-      "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-      "token.actions.githubusercontent.com:sub": "repo:acme/my-app:ref:refs/heads/main"
-    } }
-  }]
-}
-```
-
-A job with a GitHub `environment:` sends `repo:<owner>/<repo>:environment:<name>` as `sub` instead; a role that several such jobs use lists each value. Creating the provider and the role waits for the user's yes, like any IAM resource.
+The role needs a trust policy limited to this repository and branch, and a permissions policy for one environment: [deployment-ci-role.md](deployment-ci-role.md). Creating them waits for the user's yes, like any IAM resource.
 
 The job deploys the app its checkout's `amplify.jsonc` names, so commit the file: without it, `deploy` in CI exits `252` (`APP_NAME_NOT_CONFIRMED`) unless `--app` or `--yes` is passed, so pass `--app <name>`.
 
-To build once and deploy the same artifact to several environments: run the app's `deploy.build` command (`npx @aws-amplifygen3/adapter-nextjs` for Next.js) in one job and upload `deploy.output_directory` with `actions/upload-artifact` (with `include-hidden-files: true` for `.amplify`: the action skips files in folders whose name starts with `.`); each later job checks out the repository (for `amplify.jsonc`), downloads the artifact and runs `aws amplifygen3 deploy --prebuilt -e staging`, then `-e production` in a job with a GitHub `environment:` approval gate. With a backend, the checkout also supplies the `migrations/` folder that `deploy --prebuilt` adds to the directory upload.
+For an app with no per-environment browser values, to build once and deploy the same artifact to several environments: run the app's `deploy.build` command (`npx @aws-amplifygen3/adapter-nextjs` for Next.js) in one job and upload `deploy.output_directory` with `actions/upload-artifact` (with `include-hidden-files: true` for `.amplify`: the action skips files in folders whose name starts with `.`); each later job checks out the repository (for `amplify.jsonc`), downloads the artifact and runs `aws amplifygen3 deploy --prebuilt -e staging`, then `-e production` in a job with a GitHub `environment:` approval gate. With a backend, the checkout also supplies the `migrations/` folder that `deploy --prebuilt` adds to the directory upload. Otherwise build in each environment's job, with that environment's values (a backend's: `aws amplifygen3 backend info -e <env> --output json`, `BackendUrl` and `PublishableKey`).
