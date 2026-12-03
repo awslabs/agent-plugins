@@ -70,7 +70,7 @@ jobs:
           name: gitleaks.sarif
           path: gitleaks-report_sarif.json
           if-no-files-found: error
-      - uses: github/codeql-action/upload-sarif@5e7a52feb2a3dfb87f88be2af33b9e2275f48de6 # v4.32.2
+      - uses: github/codeql-action/upload-sarif@c9bdab0e041fcb3ea9bd2d7bfc4599df9271457a # v4.32.2
         continue-on-error: true
         with:
           sarif_file: gitleaks-report_sarif.json
@@ -109,7 +109,7 @@ jobs:
           name: bandit.sarif
           path: bandit-report_sarif.json
           if-no-files-found: error
-      - uses: github/codeql-action/upload-sarif@5e7a52feb2a3dfb87f88be2af33b9e2275f48de6 # v4.32.2
+      - uses: github/codeql-action/upload-sarif@c9bdab0e041fcb3ea9bd2d7bfc4599df9271457a # v4.32.2
         continue-on-error: true
         with:
           sarif_file: bandit-report_sarif.json
@@ -143,7 +143,7 @@ jobs:
           name: grype.sarif
           path: grype-report_sarif.json
           if-no-files-found: error
-      - uses: github/codeql-action/upload-sarif@5e7a52feb2a3dfb87f88be2af33b9e2275f48de6 # v4.32.2
+      - uses: github/codeql-action/upload-sarif@c9bdab0e041fcb3ea9bd2d7bfc4599df9271457a # v4.32.2
         continue-on-error: true
         with:
           sarif_file: grype-report_sarif.json
@@ -184,7 +184,7 @@ jobs:
           name: zizmor.sarif
           path: zizmor-report_sarif.json
           if-no-files-found: error
-      - uses: github/codeql-action/upload-sarif@5e7a52feb2a3dfb87f88be2af33b9e2275f48de6 # v4.32.2
+      - uses: github/codeql-action/upload-sarif@c9bdab0e041fcb3ea9bd2d7bfc4599df9271457a # v4.32.2
         continue-on-error: true
         with:
           sarif_file: zizmor-report_sarif.json
@@ -221,7 +221,7 @@ jobs:
           path: checkov-report_sarif.json
           if-no-files-found: error
       - name: Upload SARIF file
-        uses: github/codeql-action/upload-sarif@5e7a52feb2a3dfb87f88be2af33b9e2275f48de6 # v4.32.2
+        uses: github/codeql-action/upload-sarif@c9bdab0e041fcb3ea9bd2d7bfc4599df9271457a # v4.32.2
         continue-on-error: true
         with:
           sarif_file: checkov-report_sarif.json
@@ -321,7 +321,7 @@ jobs:
           name: semgrep.sarif
           path: semgrep-report_sarif.json
           if-no-files-found: error
-      - uses: github/codeql-action/upload-sarif@5e7a52feb2a3dfb87f88be2af33b9e2275f48de6 # v4.32.2
+      - uses: github/codeql-action/upload-sarif@c9bdab0e041fcb3ea9bd2d7bfc4599df9271457a # v4.32.2
         continue-on-error: true
         with:
           sarif_file: semgrep-report_sarif.json
