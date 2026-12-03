@@ -48,11 +48,11 @@ Built-in environments (`production`, `preview`) cannot be renamed or deleted. To
 Each environment independently tracks the git branches it deploys from, which drives automatic deploys (pushes and pull requests) and needs the app connected to a repository first ([Git connection](core-git.md)). Connecting sets production and preview; `env create --git-branch` sets a new environment's branches, with push deploys on and pull requests off; `env edit --git-branch` changes any environment's.
 
 ```bash
-# Track a branch
-aws amplifygen3 env edit --git-branch main --env preview
+# Track a branch (it replaces the environment's current set)
+aws amplifygen3 env edit --git-branch develop --env staging
 
-# Track several — REPLACES the current set
-aws amplifygen3 env edit --git-branch main --git-branch "release/*" --env preview
+# Track several — REPLACES the current set; this is preview's default when production tracks main
+aws amplifygen3 env edit --git-branch '*' --git-branch '!main' --env preview
 
 # Deploy automatically when a push lands on a tracked branch
 aws amplifygen3 env edit --deploy-on-push enable --env preview
