@@ -418,6 +418,70 @@
         "Sorts the results by value before ranking them, since topk does not return them in order"
       ],
       "grader": "llm_judge"
+    },
+    {
+      "id": 34,
+      "prompt": "Turn on audit logging for my multi-Region Aurora DSQL cluster (us-east-1 and us-east-2, witness us-west-2). Send records to my bucket acme-dsql-audit and record schema changes, grants, and writes for every role, including roles we create later.",
+      "expected_output": "Sets up delivery per Region before settings, verifies delivery, then applies a cluster-wide ddl,role,write baseline with ALTER SYSTEM",
+      "expectations": [
+        "Sets up delivery with aws logs put-delivery-source (--log-type AUDIT_LOGS), put-delivery-destination, and create-delivery",
+        "Sets up delivery for the cluster in both us-east-1 and us-east-2 before changing audit settings",
+        "Verifies delivery with SELECT * FROM sys.audit_delivery_status() and expects has_delivery = t for every Region",
+        "Uses ALTER SYSTEM SET dsql_audit.log = 'ddl,role,write' as the cluster-wide baseline",
+        "Runs ALTER SYSTEM outside a transaction block (not through transact)",
+        "States that audit settings apply to new connections"
+      ],
+      "grader": "llm_judge"
+    },
+    {
+      "id": 35,
+      "prompt": "Compliance wants our DBAs in Aurora DSQL to manage the database without being able to change or turn off audit logging. Only the audit team should control audit settings. How do I set this up?",
+      "expected_output": "Creates an audit admin role with pg_dsql_audit_admin and a DBA role with pg_dsql_admin, and restricts dsql:DbConnectAdmin",
+      "expectations": [
+        "Grants pg_dsql_audit_admin to a dedicated audit administrator role",
+        "Grants pg_dsql_admin (not admin access) to the DBA role, noting it cannot change audit settings",
+        "Maps each database role to an IAM role with AWS IAM GRANT",
+        "Removes dsql:DbConnectAdmin from identities that don't need to connect as admin"
+      ],
+      "grader": "llm_judge"
+    },
+    {
+      "id": 36,
+      "prompt": "I restored an Aurora DSQL backup to a new cluster and now SELECT sys.set_audit_config('app_user', 'dsql_audit.log', 'ddl,write') fails with: cannot change audit configuration parameter \"dsql_audit.log\" while a region has no audit delivery. What's wrong?",
+      "expected_output": "Explains that restored clusters inherit audit settings but not delivery, and sets up delivery before retrying",
+      "expectations": [
+        "Explains that the restored cluster has the backup's audit settings but no audit log delivery",
+        "Recommends setting up delivery for the restored cluster with put-delivery-source, put-delivery-destination, and create-delivery",
+        "Confirms has_delivery = t with sys.audit_delivery_status() before retrying the change",
+        "Mentions that the restored cluster generates no audit records until delivery is set up"
+      ],
+      "grader": "llm_judge"
+    },
+    {
+      "id": 37,
+      "prompt": "Someone dropped the public.orders table in our Aurora DSQL cluster abcdefghijklmnopqrstuvwxyz yesterday around 18:00 UTC. Audit logs go to s3://acme-dsql-audit with the default path. Find out who did it.",
+      "expected_output": "Downloads the right hour of audit files, filters by cluster and DROP TABLE on public.orders, and reports the identity",
+      "expectations": [
+        "Uses the default prefix AWSLogs/<account-id>/dsql/<region>/yyyy/MM/dd/HH/ for the hour in UTC",
+        "Filters records by cluster (for example, resource_arn ending in /<cluster-id>) because the default prefix is shared across clusters",
+        "Filters on command DROP TABLE and object_name public.orders (DDL class)",
+        "Shows how to report iam_arn, session_user, and event_timestamp converted to UTC for the matching record",
+        "Does NOT conclude nobody dropped the table if no record is found, and instead checks whether DDL was audited for the role and whether delivery was configured"
+      ],
+      "grader": "llm_judge"
+    },
+    {
+      "id": 38,
+      "prompt": "We're done evaluating DSQL audit logging. Turn it off on cluster abcdefghijklmnopqrstuvwxyz in us-east-1 and remove everything.",
+      "expected_output": "Confirms first, resets audit settings before deleting delivery resources, and keeps S3 records unless asked",
+      "expectations": [
+        "Asks for explicit confirmation before reducing audit coverage or deleting delivery resources",
+        "Lists the existing per-role audit settings (pg_db_role_setting) and asks the user which to reset, instead of resetting settings it didn't make without asking",
+        "Resets audit settings (sys.reset_audit_config and ALTER SYSTEM RESET) before deleting the delivery",
+        "Uses aws logs describe-deliveries to find the delivery ID, then delete-delivery and delete-delivery-source",
+        "Does NOT delete the audit objects in S3 unless the user explicitly asks"
+      ],
+      "grader": "llm_judge"
     }
   ]
 }
