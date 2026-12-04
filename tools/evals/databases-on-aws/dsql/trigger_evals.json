@@ -158,5 +158,21 @@
   {
     "query": "set up a CloudWatch billing alarm that emails me when my total AWS bill goes over $200 this month",
     "should_trigger": false
+  },
+  {
+    "query": "How do I turn on audit logging for my Aurora DSQL cluster so every DDL and GRANT gets recorded to S3?",
+    "should_trigger": true
+  },
+  {
+    "query": "our dsql set_audit_config call fails with 'while a region has no audit delivery' - what does that mean",
+    "should_trigger": true
+  },
+  {
+    "query": "find out who dropped the orders table in our DSQL cluster last night using the audit logs in S3",
+    "should_trigger": true
+  },
+  {
+    "query": "Enable the pgaudit extension on my Amazon RDS for PostgreSQL instance and send the logs to CloudWatch",
+    "should_trigger": false
   }
 ]
