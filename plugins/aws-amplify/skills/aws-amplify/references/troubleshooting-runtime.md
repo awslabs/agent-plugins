@@ -46,6 +46,8 @@ A deployed app that answers 500s or shows its own error page, a request cut off 
 
 An Amazon CloudFront HTML 403 ("Request blocked"), the plain-text "Request blocked because it has no User-Agent header", or `REQUEST_BLOCKED` / `request_blocked` from the backend SDK is the managed firewall, not the app's code.
 
+A plain-text 403 at access control sign-in that starts `Sign-in failed. This app's IAM Identity Center instance uses a customer managed KMS key` is not the firewall: the team provider's instance must use an AWS owned key ([identity-provider.md](identity-provider.md#team-provider-iam-identity-center)).
+
 1. **Turn the firewall log on, reproduce, read it**: it is off until a rate is set and does not backfill ([debugging.md](debugging-firewall-log.md#firewall-waf-log)):
 
    ```bash
