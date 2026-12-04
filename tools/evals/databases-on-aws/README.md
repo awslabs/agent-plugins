@@ -14,11 +14,11 @@ their recorded results, and runner files:
 tools/evals/databases-on-aws/
 ├── README.md                        # This file — top-level index
 └── dsql/                            # Aurora DSQL skill evals
-    ├── evals.json                   # Tier 2: functional evals (33 prompts, 147 assertions)
+    ├── evals.json                   # Tier 2: functional evals (38 prompts, 171 assertions)
     ├── dsql_lint_evals.json         # dsql_lint workflow (4 prompts, 20 assertions)
     ├── pg_migration_evals.json      # PostgreSQL migrations (17 prompts, 90 assertions)
     ├── pg_migration_hallucination_evals.json # Migration hallucinations (3 prompts, 14 assertions)
-    ├── trigger_evals.json           # Tier 1: triggering evals (40 test cases)
+    ├── trigger_evals.json           # Tier 1: triggering evals (44 test cases)
     ├── safe_query_evals.json        # Tier 3: safe_query enforcement (5 prompts, 24 assertions)
     ├── query_explainability_evals.json  # Workflow 9: query plan diagnostics (9 prompts, 70 assertions)
     ├── query_plan_rewrite_evals.json   # Query rewrites: type coercion, subquery unnesting, etc. (11 prompts, manual)
@@ -26,6 +26,7 @@ tools/evals/databases-on-aws/
     ├── dsql_lint_eval_results.md       # Historical dsql_lint eval results
     ├── pg_migration_hallucination_results.md # Historical migration-hallucination results
     ├── query_plan_rewrite_eval_results.md  # Manual eval results — with-skill vs baseline comparison
+    ├── audit_logging_eval_results.md   # Workflow 13 results — before vs after comparison
     └── scripts/
         ├── run_functional_evals.py          # Runner for functional eval corpora
         ├── run_query_explainability_evals.py # Runner/grader for Workflow 9
@@ -96,7 +97,7 @@ mise exec -- python tools/evals/databases-on-aws/dsql/scripts/run_functional_eva
   --verbose
 ```
 
-**What it checks** (32 eval prompts, 140 assertions total):
+**What it checks** (38 eval prompts, 171 assertions total):
 
 | Eval                           | Focus                 | Grader    | Key assertions                                                                                                                                                                                      |
 | ------------------------------ | --------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -132,6 +133,11 @@ mise exec -- python tools/evals/databases-on-aws/dsql/scripts/run_functional_eva
 | 30. Multi-Region DPU budget    | Cost alerts           | LLM judge | Subtracts each Region's storage first, splits the budget per Region, one alarm per Region, `MultiRegionWriteDPU` billed where writes originate, alarms do not cap spend                             |
 | 31. Bill doubled               | Cost diagnosis        | LLM judge | Compares DPU components and `ClusterStorageSize` first, AAS or plans only if query activity drove it, no alarm-as-answer                                                                            |
 | 32. Alarm sent no email        | Cost alerts           | LLM judge | Action history, `PendingConfirmation` subscription, `alias/aws/sns` cannot deliver, key and topic policies, alarm actions                                                                           |
+| 34. Multi-Region audit (W13)   | Audit logging         | LLM judge | Delivery in every Region first, `sys.audit_delivery_status()`, `ALTER SYSTEM` baseline outside a transaction                                                                                        |
+| 35. Audit admin split (W13)    | Audit logging         | LLM judge | `pg_dsql_audit_admin` vs `pg_dsql_admin`, IAM mapping, restricts `dsql:DbConnectAdmin`                                                                                                              |
+| 36. Restored cluster (W13)     | Audit logging         | LLM judge | Restored cluster lacks delivery, set up delivery, verify, retry                                                                                                                                     |
+| 37. Who dropped table (W13)    | Audit records         | LLM judge | Default S3 prefix, filters by cluster (`resource_arn`) and `DROP TABLE`, no conclusion from absent records                                                                                          |
+| 38. Audit logging off (W13)    | Audit logging         | LLM judge | Confirms first, lists settings and asks which to reset, resets before deleting delivery, keeps S3 records                                                                                           |
 
 ### Grader modes
 
