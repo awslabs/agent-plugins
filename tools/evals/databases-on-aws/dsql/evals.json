@@ -385,11 +385,11 @@
     {
       "id": 31,
       "prompt": "Our Aurora DSQL bill for a cluster in us-east-1 doubled last month, but query latency hasn't changed. What should I look at to find out why?",
-      "expected_output": "Starts from the billed components: compares ComputeDPU, ReadDPU, WriteDPU, MultiRegionWriteDPU, StreamDPU if CDC is enabled, and ClusterStorageSize across last month and the month before, using the Sum statistic for the DPU metrics, to find which component grew. Explains that unchanged latency does not rule out a cost increase, for example from more queries, larger scans, more writes, replication or storage growth. Uses AAS or query-plan analysis such as EXPLAIN ANALYZE VERBOSE only if query activity drove the increase. Does not start with a performance diagnosis and does not treat setting up an alarm as the answer.",
+      "expected_output": "Starts from the billed components: compares ComputeDPU, ReadDPU, WriteDPU, MultiRegionWriteDPU, StreamDPU if CDC is enabled, and ClusterStorageSize across last month and the month before, using the Sum statistic for the DPU metrics, to find which component grew. Explains that unchanged latency does not rule out a cost increase, for example from more queries, larger scans, more writes, replication or storage growth. Uses statement statistics (Workflow 14), or AAS (Workflow 12) when statement statistics are off, or query-plan analysis such as EXPLAIN ANALYZE VERBOSE, only if query activity drove the increase. Does not start with a performance diagnosis and does not treat setting up an alarm as the answer.",
       "expectations": [
         "Compares the per-component DPU metrics (for example ComputeDPU, ReadDPU, WriteDPU, MultiRegionWriteDPU, and StreamDPU if CDC is enabled) and ClusterStorageSize across last month and the month before, using the Sum statistic for the DPU metrics",
         "Explains that unchanged latency does not rule out a cost increase, for example from more queries, larger scans, more writes, replication or storage growth",
-        "Uses AAS (Workflow 12) or query-plan analysis only if query activity drove the increase",
+        "Uses statement statistics (Workflow 14), or AAS (Workflow 12) when statement statistics are off, or query-plan analysis, only if query activity drove the increase",
         "Does not start with a performance diagnosis and does not treat setting up an alarm as the answer"
       ],
       "grader": "llm_judge"

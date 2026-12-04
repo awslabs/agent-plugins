@@ -9,9 +9,9 @@
 
 Alert when a cluster's hourly DPU usage nears the hourly share of a monthly budget. To explain or
 reduce a cluster's cost, first compare the DPU components (`ComputeDPU`, `ReadDPU`, `WriteDPU`,
-`MultiRegionWriteDPU`, `StreamDPU`) and `ClusterStorageSize` over the period, with
+`MultiRegionWriteDPU`, `StreamDPU`, `AuditDPU`) and `ClusterStorageSize` over the period, with
 `get-metric-data` at `Period` 3600 or 86400 (1-minute data is kept only 15 days), adding up the DPU
-datapoints; use Workflow 12 only if query activity drove it, then confirm the saving in `TotalDPU`.
+datapoints; only if query activity drove it, use Workflow 14 (statement statistics) to find the statements, or Workflow 12 when statement statistics are off, then confirm the saving in `TotalDPU`.
 See
 [How billing works in Aurora DSQL](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/billing-metering.html)
 and [Create a CloudWatch alarm based on a static threshold](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/ConsoleAlarms.html).
@@ -62,7 +62,9 @@ threshold = DPU budget (USD) / per-DPU rate (USD per DPU) / 730 hours x 0.8
 
 The per-DPU rate varies by Region — get it from
 [Aurora DSQL pricing](https://aws.amazon.com/rds/aurora/dsql/pricing/), which lists it per million
-DPUs (for example, $8 per million DPUs is 0.000008 USD per DPU).
+DPUs (for example, $8 per million DPUs is 0.000008 USD per DPU). Use the rate to size budgets and
+thresholds. **MUST NOT** use it to state what past DPU usage cost (a statement's or a day's DPUs):
+give the DPUs, and point to the pricing page or the AWS bill (Cost Explorer).
 
 ## Create the Alarm
 
@@ -227,5 +229,6 @@ DPUs (for example, $8 per million DPUs is 0.000008 USD per DPU).
   stays under budget. Use AWS Budgets for cumulative spend, including charges outside Aurora DSQL.
 - Multi-Region clusters: repeat steps 1–3 in each Region — the key, topic and alarm are regional
   — on that Region's cluster ID, with that Region's share of the budget.
-- CDC: `TotalDPU` already includes `StreamDPU`, summed across all streams. For one stream's share,
-  read `StreamDPU` with dimensions `ClusterId` and `StreamId`.
+- CDC and audit logging: `TotalDPU` already includes `StreamDPU`, summed across all streams, and
+  `AuditDPU` when audit logging is on. For one stream's share, read `StreamDPU` with dimensions
+  `ClusterId` and `StreamId`.
