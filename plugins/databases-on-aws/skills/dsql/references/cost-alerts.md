@@ -11,7 +11,7 @@ Alert when a cluster's hourly DPU usage nears the hourly share of a monthly budg
 reduce a cluster's cost, first compare the DPU components (`ComputeDPU`, `ReadDPU`, `WriteDPU`,
 `MultiRegionWriteDPU`, `StreamDPU`) and `ClusterStorageSize` over the period, with
 `get-metric-data` at `Period` 3600 or 86400 (1-minute data is kept only 15 days), adding up the DPU
-datapoints; use Workflow 12 only if query activity drove it, then confirm the saving in `TotalDPU`.
+datapoints; only if query activity drove it, use Workflow 14 (statement statistics) to find the statements, or Workflow 12 when statement statistics are off, then confirm the saving in `TotalDPU`.
 See
 [How billing works in Aurora DSQL](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/billing-metering.html)
 and [Create a CloudWatch alarm based on a static threshold](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/ConsoleAlarms.html).
