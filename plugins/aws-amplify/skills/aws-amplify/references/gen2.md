@@ -48,7 +48,7 @@ Pre-flight checklist for every task; skipping any of these fails silently or lat
 
 ## With Gen 3 hosting
 
-An app can keep its Gen 2 backend and host its frontend on Gen 3 ([User Guide](https://docs.aws.amazon.com/amplify/latest/userguide/build-with-amplifygen3-amplify-gen2-backend.html)). The project has `amplify.jsonc` beside `amplify/backend.ts`. Gen 3 builds and serves the frontend; the backend still deploys with `ampx`, from CI, tied to its Gen 2 app ID and branch.
+An app can keep its Gen 2 backend and host its frontend on Gen 3 ([User Guide](https://docs.aws.amazon.com/amplify/latest/userguide/build-with-amplifygen3-amplify-gen2-backend.html)). The project has `amplify.jsonc` beside `amplify/backend.ts`. Gen 3 builds and serves the frontend; the backend still deploys with `ampx`, from CI, tied to its Gen 2 app ID and branch. It needs a Gen 2 app with at least one branch: an existing one, or a new one with no repository (after the user's yes: `aws amplify create-app --name <name>`, then `aws amplify create-branch --app-id <gen2-app-id> --branch-name main`).
 
 1. **Deploy the backend from CI, first:** `npx ampx pipeline-deploy --branch <branch> --app-id <gen2-app-id>`. The CI role carries the AWS managed policy `AmplifyBackendDeployFullAccess` and the deploy permissions in [deployment-ci-role.md](deployment-ci-role.md); the Gen 3 environment's role never carries that policy.
 2. **Point each Gen 3 environment at its Gen 2 branch:** `aws amplifygen3 var set AMPLIFY_APP_ID <gen2-app-id> --env <env>` and `aws amplifygen3 var set AMPLIFY_BRANCH <branch> --env <env>`, plain variables (a new one's scope, `ALL`, reaches the build).

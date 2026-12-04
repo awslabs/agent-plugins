@@ -33,7 +33,8 @@ aws iam create-role --role-name "$ROLE_NAME" --assume-role-policy-document "$(jq
   # lets the CDK assume its deploy role. The CDK execution role creates the backend's resources, and it has
   # AdministratorAccess by default. To narrow that, bootstrap with a narrower policy and a permissions boundary
   # (cdk bootstrap --cloudformation-execution-policies <arn> --custom-permissions-boundary <name>): it applies
-  # to every CDK app in the account and Region, so check their deploys. Attach this policy to this role only.
+  # to every CDK app in the account and Region, so check their deploys. Attach it only to the role that deploys
+  # the backend: this one, or the CI role of gen2.md's "With Gen 3 hosting".
 aws iam attach-role-policy --role-name "$ROLE_NAME" \
   --policy-arn arn:aws:iam::aws:policy/service-role/AmplifyBackendDeployFullAccess
 ROLE_ARN=$(aws iam get-role --role-name "$ROLE_NAME" --query 'Role.Arn' --output text)

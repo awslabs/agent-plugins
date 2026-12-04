@@ -21,7 +21,7 @@ Every Amplify Gen 3 app is protected by a managed **Secured by default** firewal
 | Layer 3 and Layer 4 (network and transport layer) DDoS protection | Always on, built into the CDN |
 | AWS WAF Web ACL with three AWS managed rule groups | `AWSManagedRulesKnownBadInputsRuleSet`, `AWSManagedRulesAmazonIpReputationList`, `AWSManagedRulesCommonRuleSet` (the core rule set) |
 | Credential hashing | `authorization`, `cookie`, `x-api-key`, `apikey` and `x-amplifygen3-session` headers are one-way hashed in firewall logs, sampled requests and rule match details |
-| Query string redaction | The query string is replaced with `REDACTED` in firewall logs, sampled requests and rule match details, so reset tokens, OAuth codes and presigned URL signatures are not stored. The firewall still inspects the real query string, and the app still gets it. To follow one request across logs, use its CloudFront request ID. |
+| Query string redaction | The query string is replaced with `REDACTED` in firewall logs and rule match details (a sampled request carries only the URI path), so reset tokens, OAuth codes and presigned URL signatures are not stored. The firewall still inspects the real query string, and the app still gets it. To follow one request across logs, use its CloudFront request ID. |
 | Firewall logs | Per-request decisions through `logs get --log-type firewall`, once a sampling rate is set (see [Seeing what the firewall is doing](#seeing-what-the-firewall-is-doing)) |
 
 Not included in the managed firewall: Bot Control, Fraud Control (account takeover and account creation), the SQL database rule group (`AWSManagedRulesSQLiRuleSet`), other managed rule groups, CAPTCHA or challenge, geographic or IP rules, and custom responses. These come only with a custom Web ACL on a paid plan ([Plan requirements](#plan-requirements)). The managed rule set cannot be edited, tuned or turned off.
@@ -246,9 +246,9 @@ To reuse an existing Web ACL instead of creating one, check four things first, s
 - **Not already attached to another app.** A Web ACL maps to at most one Amplify Gen 3 app; it cannot be shared or reused across apps. If it already protects another app, the associate is rejected — use a Web ACL that is free, or create one. `aws wafv2 get-permission-policy --resource-arn <web-acl-arn>` shows which app, if any, it already grants.
 - **Fits your plan.** Its rules must stay within the plan's per-Web-ACL rule budget and use only capabilities your plan includes — Bot Control, Fraud Control, advanced DDoS, and regex / JS-challenge rules each need a higher paid plan, and a custom firewall needs a paid plan at all. If the Web ACL uses a capability your plan does not include, remove that rule or move to a higher plan first.
 
-One more check, which the association does not make: its data protection (`--query WebACL.DataProtectionConfig` on that `get-web-acl`). With none, its sampled requests show credential headers in clear text: after the user's yes, add step 1's with `aws wafv2 update-web-acl`, which replaces the whole Web ACL (pass every setting `get-web-acl` returns, and its `LockToken`).
+One more check, which the association does not make: its data protection (`--query WebACL.DataProtectionConfig` on that `get-web-acl`). With none, its sampled requests show credential headers in clear text: after the user's yes, add step 1's `--data-protection-config` with `aws wafv2 update-web-acl`. That call replaces the whole Web ACL, so pass its current `--default-action`, `--visibility-config`, `--rules` and every other setting to keep, as `get-web-acl` shows them, with its `LockToken`.
 
-When all four hold, attach and verify it the same way as a new Web ACL: `aws amplifygen3 app edit --firewall-web-acl <arn>`, then `aws amplifygen3 app get`.
+When all four hold and it has data protection, attach and verify it the same way as a new Web ACL: `aws amplifygen3 app edit --firewall-web-acl <arn>`, then `aws amplifygen3 app get`.
 
 ### What a successful response means
 
