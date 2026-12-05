@@ -246,9 +246,9 @@ To reuse an existing Web ACL instead of creating one, check four things first, s
 - **Not already attached to another app.** A Web ACL maps to at most one Amplify Gen 3 app; it cannot be shared or reused across apps. If it already protects another app, the associate is rejected — use a Web ACL that is free, or create one. `aws wafv2 get-permission-policy --resource-arn <web-acl-arn>` shows which app, if any, it already grants.
 - **Fits your plan.** Its rules must stay within the plan's per-Web-ACL rule budget and use only capabilities your plan includes — Bot Control, Fraud Control, advanced DDoS, and regex / JS-challenge rules each need a higher paid plan, and a custom firewall needs a paid plan at all. If the Web ACL uses a capability your plan does not include, remove that rule or move to a higher plan first.
 
-One more check, which the association does not make: its data protection (`--query WebACL.DataProtectionConfig` on that `get-web-acl`). With none, its sampled requests show credential headers in clear text: after the user's yes, add step 1's `--data-protection-config` with `aws wafv2 update-web-acl`. That call replaces the whole Web ACL, so pass its current `--default-action`, `--visibility-config`, `--rules` and every other setting to keep, as `get-web-acl` shows them, with its `LockToken`.
+One more check, which the association does not make: its data protection (`--query WebACL.DataProtectionConfig` on that `get-web-acl`). With none, or with one that leaves out any of step 1's fields, its sampled requests can show credential headers in clear text: after the user's yes, set step 1's `--data-protection-config` with `aws wafv2 update-web-acl`. That call replaces the whole Web ACL, so pass its current `--default-action`, `--visibility-config`, `--rules` and every other setting to keep, as `get-web-acl` shows them, with its `LockToken`.
 
-When all four hold and it has data protection, attach and verify it the same way as a new Web ACL: `aws amplifygen3 app edit --firewall-web-acl <arn>`, then `aws amplifygen3 app get`.
+When all four hold and its data protection has step 1's fields, attach and verify it the same way as a new Web ACL: `aws amplifygen3 app edit --firewall-web-acl <arn>`, then `aws amplifygen3 app get`.
 
 ### What a successful response means
 
