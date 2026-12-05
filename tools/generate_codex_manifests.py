@@ -35,12 +35,12 @@ INTERFACE_METADATA = {
     },
     "aws-amplify": {
         "displayName": "AWS Amplify",
-        "shortDescription": "Build and deploy Amplify Gen 2 applications with guided workflows.",
-        "longDescription": "Amplify Gen 2 guidance for authentication, data, storage, functions, and deployment workflows.",
+        "shortDescription": "Deploy and host web apps with AWS Amplify Gen 3, backend included.",
+        "longDescription": "AWS Amplify guidance for hosting websites and web apps, environments, Git and pull request deploys, domains, logs, and the Gen 3 backend (managed Postgres, sign-in, row level security), with Gen 2 answers for Gen 2 projects.",
         "defaultPrompt": [
-            "Plan an Amplify Gen 2 architecture for this app.",
-            "Add Amplify auth and data to this project.",
-            "Set up an Amplify deployment workflow.",
+            "Deploy this app to AWS with Amplify.",
+            "Add sign-in and a database to this app with Amplify.",
+            "Set up pull request deploys for this Amplify app.",
         ],
     },
     "aws-serverless": {
@@ -184,7 +184,7 @@ def build_codex_manifest(
         "license": require_manifest_value(plugin_manifest, plugin_name, "license"),
         "keywords": plugin_manifest.get("keywords", []),
         "skills": "./skills/",
-        "mcpServers": "./.mcp.json",
+        **({"mcpServers": "./.mcp.json"} if (plugin_dir / ".mcp.json").exists() else {}),
         "interface": {
             **interface,
             "developerName": author_name,
