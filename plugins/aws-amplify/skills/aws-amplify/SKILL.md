@@ -11,7 +11,7 @@ description: >
   defineAuth with Google sign-in, define*, AI Kit, mobile) gets Gen 2 answers. Not for WordPress (Lightsail),
   ECS/EKS or Gen 1.
 metadata:
-  version: "3"
+  version: "4"
 ---
 
 # AWS Amplify Gen 3 and Gen 2
