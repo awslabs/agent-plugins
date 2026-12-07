@@ -40,7 +40,7 @@ To maximize the benefits of plugin-assisted development while maintaining securi
 | Plugin                          | Description                                                                                                                                                                                             | Status                                |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
 | **amazon-location-service**     | Add maps, geocoding, routing, places search, and geospatial features to applications with Amazon Location Service                                                                                       | Available                             |
-| **aws-amplify**                 | Build full-stack apps with AWS Amplify Gen 2 using guided workflows for auth, data, storage, and functions                                                                                              | Available                             |
+| **aws-amplify**                 | Deploy and host websites and web apps with AWS Amplify Gen 3, backend included                                                                                                                          | Available                             |
 | **aws-serverless**              | Build serverless applications with Lambda, API Gateway, EventBridge, Step Functions, durable functions, and Lambda Managed Instances                                                                    | Available                             |
 | **aws-transform**               | Migrate, modernize, and upgrade codebases to AWS — .NET to .NET 8/10, mainframe COBOL to Java, VMware to EC2, SQL Server to Aurora, and language/SDK upgrades                                           | Available                             |
 | **codebase-documentor-for-aws** | Analyze AWS-deployed services and codebases to generate structured technical documentation with source-of-truth citations                                                                               | Available                             |
@@ -193,26 +193,24 @@ Guides developers through adding maps, places search, geocoding, routing, and ot
 
 ## aws-amplify
 
-Build full-stack apps with AWS Amplify Gen 2 using TypeScript code-first development, guided by official AWS Agent Standard Operating Procedures (SOPs).
+Deploy and host websites and web apps on AWS with AWS Amplify Gen 3, and build their backend. Projects that use Amplify Gen 2 get Gen 2 answers.
 
-### Workflow
+### What it covers
 
-1. **Backend** - Create Amplify Gen 2 resources (auth, data, storage, functions)
-2. **Sandbox** - Deploy to sandbox for testing
-3. **Frontend & Test** - Connect frontend to backend, verify locally
-4. **Production** - Deploy to production
+1. **Hosting** - Deploy a static site or a server-rendered app and get a shareable URL
+2. **Environments and deploys** - Environments, Git, pull request and GitHub Actions deploys, rollback
+3. **Configuration** - Environment variables, secrets, custom domains, logs, firewall, VPC access
+4. **Backend** - Managed Postgres, sign-in, row level security, migrations, local stack
 
 ### Agent Skill Triggers
 
-| Agent Skill          | Triggers                                                                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------------------------ |
-| **amplify-workflow** | "build Amplify app", "create Amplify project", "add auth to Amplify", "deploy Amplify", "full-stack Amplify" |
+| Agent Skill     | Triggers                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------ |
+| **aws-amplify** | "deploy my app to AWS", "host my site on AWS", "add sign-in to my app", "Amplify", "amplifygen3" |
 
 ### MCP Servers
 
-| Server      | Purpose                                |
-| ----------- | -------------------------------------- |
-| **aws-mcp** | AWS documentation and service guidance |
+None. The skill works with or without an MCP server.
 
 ## aws-serverless
 

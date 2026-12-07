@@ -2,14 +2,18 @@
   "author": {
     "name": "Amazon Web Services"
   },
-  "description": "Build full-stack apps with AWS Amplify Gen 2 using guided workflows for authentication, data models, storage, GraphQL APIs, and Lambda functions.",
+  "description": "Deploy and host websites and web apps on AWS with AWS Amplify Gen 3: environments, Git and pull request deploys, custom domains, logs, and a managed Postgres backend with sign-in and row level security. Also covers existing Amplify Gen 2 projects.",
   "homepage": "https://github.com/awslabs/agent-plugins",
   "keywords": [
     "aws",
     "amplify",
+    "amplify-gen3",
+    "amplify-gen2",
+    "hosting",
+    "deployment",
     "fullstack",
+    "postgres",
     "authentication",
-    "data",
     "storage",
     "graphql",
     "functions"
@@ -17,5 +21,5 @@
   "license": "Apache-2.0",
   "name": "aws-amplify",
   "repository": "https://github.com/awslabs/agent-plugins",
-  "version": "1.0.0"
+  "version": "2.0.0"
 }
