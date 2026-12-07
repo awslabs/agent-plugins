@@ -22,6 +22,7 @@ File names are topics, not commands. A deployed backend uses `deploy`, the top-l
 | Seed data, `local reset`, TypeScript types | `backend-migrations-seed-types.md` |
 | Grants and the RLS checklist: the rules, their failure modes, and `db lint`, which finds a table with RLS off | `backend-auth-grants-rls.md` |
 | Policy patterns beyond owner-only; test access rules as users, locally or deployed | `backend-auth-policies.md` |
+| Only listed people can sign in and see data: sign-up off, the social-provider gate, a members list | `backend-auth-allowlist.md` |
 | Roles, JWT claims, publishable keys | `backend-auth-keys.md` |
 | Sign-in settings (`backend.auth`), `trustedOrigins`, providers, secrets | `backend-auth-config.md` |
 | `/auth` calls, social sign-in, `Origin`, Managed Sign-in Page | `backend-auth-signin.md` |
@@ -35,6 +36,7 @@ File names are topics, not commands. A deployed backend uses `deploy`, the top-l
 | `createServerAdmin`, a `service_role` client | `backend-sdk-admin.md` |
 | `local db` commands | `backend-database-local.md` |
 | `db` commands on a deployed backend, the psql client | `backend-database-cloud.md` |
+| Load existing data (an export, a spreadsheet) into a deployed database | `backend-database-load.md` |
 | How a cloud `db` command logs in (the Postgres relay, `db token`), and `db connect` with the user's AWS identity | `backend-database-connect.md` |
 | Server code or an ORM on Postgres (`db-js`) | `backend-database-orm.md` |
 | Postgres differences, extensions, checks before finishing a migration | `backend-postgres-best-practices.md` |

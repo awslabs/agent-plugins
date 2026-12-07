@@ -6,7 +6,7 @@ The Data API is at `<endpoint>/rest/<table>` ([The backend endpoint](backend-end
 
 ```bash
 API=$(jq -r '.local.endpoint' amplify.local.json)        # e.g. http://localhost:3001
-KEY=hpk_v1.local                                          # the local publishable key; in the cloud, AMPLIFY_BACKEND_PUBLISHABLE_KEY
+KEY=hpk_v1.local                                          # the local publishable key; deployed: aws amplifygen3 backend info -e <env> --query PublishableKey --output text
 
 # sign in as a test user, get a JWT, and use it right away (tokens are short-lived)
 : "${TEST_PASSWORD:?set TEST_PASSWORD to the test user's password}"   # a throwaway test account, never a real user's

@@ -18,8 +18,8 @@ Most first deploys need only this. `aws amplifygen3 app list` checks the credent
 - **AWS CLI v2, the latest version** — `aws amplifygen3` is part of the AWS CLI. Install or update it from https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html (the Linux and macOS installers need `sudo`, so ask the user first). When `aws amplifygen3` or one of its subcommands answers `invalid choice`, the AWS CLI is older than the command: update it to the latest version and run the command again.
 - **Usage data** — The CLI sends anonymous usage data by default: command name, duration, exit status, the Amplify API operations called, CLI, Python and OS versions, region, a random installation ID, and which CI system it runs in, if any. It sends no project files, arguments or credentials, and says so once, on stderr, the first time it runs. `aws amplifygen3 telemetry disable` turns it off for this user (`telemetry enable` turns it back on). `AWS_AMPLIFY_TELEMETRY=0` (`false`, `no` and `off` work too) turns it off for one shell and overrides the setting; `"telemetry_enabled": false` in `~/.aws/amplify/telemetry.json` also works.
 - **Other AWS CLI commands** — The same AWS CLI runs `aws login`, `aws sts get-caller-identity`, and the password command `db connect --print` and `--service` give (`aws signin create-oauth2-token-with-iam`).
-- **PostgreSQL client** — Not needed while Docker or Finch runs: the database commands run it in a container. On a machine without either, see [backend-database-cloud.md](backend-database-cloud.md#the-postgresql-client).
-- **AWS credentials** — An active IAM identity. Use `aws login` or your team's credential mechanism. The CLI calls the service in one region: `--region`, else `AWS_REGION` / `AWS_DEFAULT_REGION`, else your profile's region. In a region where Amplify is not offered, a command fails with `Amplify is not available in the <region> Region.` (exit `244`, which a retry does not fix): pass `--region` with one where it is. An app lives in the region it was created in, so from any other region `app list` shows none of it and `--app <name>` answers `App with name '<name>' not found`: check the region before concluding the app is gone.
+- **Docker or Finch, for a backend** — The local stack needs one running, and so do the deployed database commands (`db query --env <env>`, `db dump`, `db lint`), which run the PostgreSQL client in a container: no host `psql` is needed while one runs. On a machine without either, those commands take your own psql 16 or newer, and `db dump` pg_dump 17 or newer ([backend-database-cloud.md](backend-database-cloud.md#the-postgresql-client)); before saying Docker is missing, check where Docker Desktop installs it ([backend-local-setup.md](backend-local-setup.md#prerequisites)).
+- **AWS credentials** — An active IAM identity: `aws login` for a personal account, or your team's credential mechanism ([Step 1](#step-1-verify-aws-credentials)). The CLI calls the service in one region: `--region`, else `AWS_REGION` / `AWS_DEFAULT_REGION`, else your profile's region. In a region where Amplify is not offered, a command fails with `Amplify is not available in the <region> Region.` (exit `244`, which a retry does not fix): pass `--region` with one where it is. An app lives in the region it was created in, so from any other region `app list` shows none of it and `--app <name>` answers `App with name '<name>' not found`: check the region before concluding the app is gone.
 
 ## Step 1: Verify AWS credentials
 
@@ -27,11 +27,21 @@ Most first deploys need only this. `aws amplifygen3 app list` checks the credent
 aws amplifygen3 app list
 ```
 
-`aws amplifygen3` checks the credentials itself, with no separate sign-in step first; it lists the account's apps (`No apps found in this account and region.` in a new account). With no credentials it fails with `AWS credentials not found. Configure credentials and try again.` and exit code 253. `aws sts get-caller-identity` also shows which account and identity those credentials are. If the check reports missing, invalid or expired credentials, authenticate:
+`aws amplifygen3` checks the credentials itself, with no separate sign-in step first; it lists the account's apps (`No apps found in this account and region.` in a new account). With no credentials it fails with `AWS credentials not found. Configure credentials and try again.` and exit code 253. `aws sts get-caller-identity` also shows which account and identity those credentials are. If the check reports missing, invalid or expired credentials, authenticate with `aws login` (needs AWS CLI 2.32.0 or newer; `aws --version` shows the installed one). It signs in through the browser with the user's console session and stores temporary credentials and a refresh token, which the CLI renews by itself: no IAM user, no access key, nothing typed into a prompt. The user runs it (the agent can't create the first credential), then the agent checks:
 
 ```bash
-aws login
+aws login --region <region>         # the user runs it, approves in the browser
+aws configure get region            # empty? then keep it for later commands (a login with no terminal doesn't save it):
+aws configure set region <region>   # only when none is set: a set region is where the user's apps are
+aws sts get-caller-identity
+aws amplifygen3 app list
 ```
+
+- **Lead with `aws login --region <region>`** for a personal account. Pass the region: without one configured, `aws login` prompts for it. In Claude Code the user can run it as `! aws login --region <region>`. Signing in again to a profile that holds another login session asks `(y/n)` before replacing it, which fails through `!`: run that one in the user's own terminal.
+- **No local browser** (SSH, a cloud desktop): `aws login --remote` prints a URL and asks for the code shown after sign-in, so the user runs it in a terminal of their own.
+- **Never suggest the interactive `aws configure`, or `aws login --remote`, through `!`** or another shell with no terminal: their prompts fail with `EOF when reading a line`. `aws configure set` takes no input and works anywhere.
+- **Don't suggest creating an IAM user or an access key**, unless the user's organization requires keys: a long-lived key is a standing credential on disk. Even then, prefer IAM Identity Center (`aws configure sso`, also browser-based, run in the user's own terminal).
+- **Already on access keys:** `aws login` refuses a profile that holds keys, or SSO or role settings (`Profile '<name>' is already configured with Access Key credentials.`). Sign in to a new profile first (`aws login --profile <new> --region <region>`) and check it with `aws sts get-caller-identity --profile <new>`. The old key still works: offer to retire it, and wait for the user's yes, since that ends every other use of it. Its ID is `aws configure get aws_access_key_id`, and its IAM user is in `aws sts get-caller-identity` with the old profile. Then, each with `--profile <new>`: check its last use (`aws iam get-access-key-last-used --access-key-id <id>`), deactivate it (`aws iam update-access-key --user-name <user> --access-key-id <id> --status Inactive`), and once nothing broke delete it (`aws iam delete-access-key --user-name <user> --access-key-id <id>`). Never open `~/.aws/credentials`, which holds the secret key: the user removes the key's lines, then runs `aws login --region <region>` for the default profile.
 
 ## Step 2: Create your first app
 
@@ -45,6 +55,8 @@ cd my-app
 # Initialize Amplify Gen 3 — detects framework, generates amplify.jsonc
 aws amplifygen3 create --name my-app
 ```
+
+**Replace the starter's Vercel content.** A new `create-next-app` page links to Vercel, shows its logo and a "Deploy now" button. In a project created this way that no one has edited yet, replace them by default with a plain starter page that links to the Amplify Gen 3 documentation (https://docs.aws.amazon.com/amplify/latest/userguide/), remove the Vercel logo files from `public/` that nothing else uses, and say in the answer that you did. In an existing app, change none of its pages.
 
 ### Option B: Add Amplify Gen 3 to an existing app
 
