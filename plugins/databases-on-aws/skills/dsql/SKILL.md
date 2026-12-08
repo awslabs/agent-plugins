@@ -292,9 +292,7 @@ MUST load [system-diagnostics/workflow.md](references/system-diagnostics/workflo
 
 ### Workflow 13: Audit Logging
 
-Record SQL statements to S3: set up delivery, choose what to audit, read records, troubleshoot.
-
-MUST load [audit-logging/workflow.md](references/audit-logging/workflow.md) at entry. Set up delivery in every Region before changing audit settings. **MUST** confirm with the user before any change that reduces audit coverage. For API calls and connection attempts, use CloudTrail instead.
+Record SQL statements to S3: set up delivery, choose what to audit, read records, troubleshoot. MUST load [audit-logging/workflow.md](references/audit-logging/workflow.md) at entry. Set up delivery in every Region before changing audit settings. **MUST** confirm with the user before any change that reduces audit coverage. For API calls and connection attempts, use CloudTrail instead.
 
 ## Error Scenarios
 

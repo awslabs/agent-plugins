@@ -5,23 +5,18 @@
 Records normally appear within several minutes. Check in this order, and stop at the first
 failure:
 
-1. **Delivery source:** `SELECT * FROM sys.audit_delivery_status();`. Every Region MUST show
-   `has_delivery = t`. If a Region shows `f`, set up delivery there. See
-   [delivery.md](delivery.md).
-2. **Delivery:** `aws logs describe-deliveries --region <region>`, in every Region. A delivery
-   MUST connect the cluster's delivery source to the bucket's delivery destination. If the
-   cluster has a delivery source but no delivery, DSQL drops the records. In that state
-   `has_delivery` shows `t`, `AuditLogDeliveryNotConfigured` stays at `0`, and
-   `AuditLogRecordsGenerated` can be above `0`. Create the delivery (see
-   [delivery.md](delivery.md)). Records generated before the delivery exists aren't delivered
-   later.
-3. **Settings:** Connect **as the role being audited** and run `SHOW dsql_audit.log;`. If the
-   result is `none`, that role isn't audited. Remember that changes reach only new
-   connections. See [settings.md](settings.md).
-4. **Metrics:** If `AuditLogDeliveryNotConfigured` is above `0`, the cluster has no delivery
-   source. If `AuditLogRecordsGenerated` is above `0` but no objects arrive in the bucket, the
-   delivery exists (step 2), so continue to step 5.
-5. **Policies and keys:**
+1. **Delivery:** Run the checks in [delivery.md](delivery.md#confirm-delivery) in every Region.
+   If a Region has no delivery source, or a source but no delivery, set up what's missing.
+   With a source but no delivery, DSQL drops the records: `has_delivery` shows `t`,
+   `AuditLogDeliveryNotConfigured` stays at `0`, and `AuditLogRecordsGenerated` can be above
+   `0`.
+2. **Settings:** Connect **as the role being audited** and run `SHOW dsql_audit.log;`. If the
+   result is `none`, that role isn't audited. See
+   [settings.md](settings.md#how-settings-apply) for which sessions a change reaches.
+3. **Metrics:** If `AuditLogDeliveryNotConfigured` is above `0`, the cluster has no delivery
+   source. If `AuditLogRecordsGenerated` is above `0` but no objects arrive in the bucket, and
+   step 1 found the delivery, continue to step 4.
+4. **Policies and keys:**
    - The bucket exists, and its policy still lets CloudWatch Logs write to it.
    - The cluster's customer managed key includes both audit statements. See
      [delivery.md](delivery.md#customer-managed-keys).
@@ -62,10 +57,19 @@ Use the `Sum` statistic.
 | `AuditLogRecordsGenerated`      | Audit records generated                                                           |
 | `AuditLogRecordsByCategory`     | Records per class (extra `Category` dimension: `READ`, `WRITE`, `DDL`, and so on) |
 | `AuditLogMeteredBytes`          | Audit record bytes metered for billing                                            |
-| `AuditLogDeliveryNotConfigured` | Transactions with no audit records because delivery isn't set up                  |
+| `AuditLogDeliveryNotConfigured` | Transactions with no audit records because the cluster has no delivery source     |
 
-Recommend an alarm that fires when the cluster runs without delivery. Show the command and get
-confirmation before you create it:
+`AuditLogDeliveryNotConfigured` counts only a missing delivery source. It stays at `0` when the
+source exists but the delivery doesn't, even though DSQL drops the records.
+
+## Monitoring
+
+Recommend both of these, for the cluster in every Region of the group. Show the commands and
+get confirmation before you create them. Both send to an SNS topic. For the rule, the topic's
+access policy must allow `events.amazonaws.com` to publish.
+
+**Alarm on a missing delivery source.** Create one per cluster, in that cluster's Region, with
+that cluster's ID. It doesn't fire when only the delivery is deleted.
 
 ```bash
 aws cloudwatch put-metric-alarm --alarm-name dsql-<cluster-id>-audit-delivery-missing \
@@ -73,4 +77,17 @@ aws cloudwatch put-metric-alarm --alarm-name dsql-<cluster-id>-audit-delivery-mi
   --dimensions Name=ClusterId,Value=<cluster-id> --statistic Sum --period 300 \
   --evaluation-periods 1 --threshold 0 --comparison-operator GreaterThanThreshold \
   --treat-missing-data notBreaching --alarm-actions <sns-topic-arn> --region <region>
+```
+
+**Alert when a delivery or delivery source is deleted.** An EventBridge rule on the CloudTrail
+events catches the deleted delivery that the alarm misses. It needs a CloudTrail trail with
+logging turned on. EventBridge receives the events only in the Region of the call, so create
+the rule in every Region. It matches these calls for every vended-log delivery in the Region,
+not only audit logs.
+
+```bash
+aws events put-rule --name dsql-audit-delivery-deleted --region <region> \
+  --event-pattern '{"source":["aws.logs"],"detail-type":["AWS API Call via CloudTrail"],"detail":{"eventSource":["logs.amazonaws.com"],"eventName":["DeleteDelivery","DeleteDeliverySource"]}}'
+aws events put-targets --rule dsql-audit-delivery-deleted --region <region> \
+  --targets Id=sns,Arn=<sns-topic-arn>
 ```

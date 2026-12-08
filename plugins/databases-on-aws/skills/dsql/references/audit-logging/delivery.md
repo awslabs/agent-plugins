@@ -12,8 +12,10 @@ The caller needs these permissions:
   A cluster resource-based policy MUST NOT deny it.
 - **CloudWatch Logs:** `logs:PutDeliverySource`, `logs:PutDeliveryDestination`, and
   `logs:CreateDelivery` to set up delivery, plus `logs:UpdateDeliveryConfiguration` to change
-  it. To list and delete, add `logs:DescribeDeliveries`, `logs:DeleteDelivery`,
-  `logs:DeleteDeliverySource`, and `logs:DeleteDeliveryDestination`.
+  it. To list and delete, add `logs:DescribeDeliverySources`, `logs:DescribeDeliveries`,
+  `logs:DeleteDelivery`, `logs:DeleteDeliverySource`, and `logs:DeleteDeliveryDestination`.
+- **KMS:** For a cluster with a customer managed key, `kms:GetKeyPolicy` and
+  `kms:PutKeyPolicy` on that key.
 - **S3:** `s3:GetBucketPolicy` and `s3:PutBucketPolicy`. CloudWatch Logs uses them to add its
   write statement to the bucket policy. Reading records needs `s3:ListBucket` and
   `s3:GetObject`.
@@ -60,9 +62,22 @@ SELECT * FROM sys.audit_delivery_status();
 
 The query returns one row for each Region of the cluster group. `has_delivery = t` means the
 Region has a delivery source. It doesn't prove that a delivery connects the source to a
-bucket, so also check `aws logs describe-deliveries --region <region>`. DSQL accepts audit
-setting changes when only the delivery source exists, and drops the records until a delivery
-exists. The status can take a few minutes to update.
+bucket: DSQL accepts audit setting changes when only the delivery source exists, drops the
+records until a delivery exists, and never delivers the dropped records later. The status can
+take a few minutes to update.
+
+So in every Region, also find the cluster's delivery source, then its delivery.
+`describe-deliveries` doesn't show which cluster a delivery belongs to, so start from the
+source:
+
+```bash
+aws logs describe-delivery-sources --region <region> \
+  --query "deliverySources[?contains(resourceArns, 'arn:aws:dsql:<region>:<account-id>:cluster/<cluster-id>')].name"
+aws logs describe-deliveries --region <region> \
+  --query "deliveries[?deliverySourceName=='<source-name>'].[id,deliveryDestinationArn]"
+```
+
+Delivery is confirmed when both commands return a result in every Region.
 
 ## Multi-Region and Restored Clusters
 
@@ -78,10 +93,22 @@ exists. The status can take a few minutes to update.
 
 ## Customer Managed Keys
 
-If `encryptionDetails.encryptionType` is `CUSTOMER_MANAGED_KMS_KEY`, append both statements to
-the `Statement` array of the **cluster's** key policy (`encryptionDetails.kmsKeyArn`). Without them DSQL delivers no records. DSQL encrypts
-`statement_text` and `parameters` with this key, and CloudWatch Logs decrypts them on
-delivery.
+If `encryptionDetails.encryptionType` is `CUSTOMER_MANAGED_KMS_KEY`, the **cluster's** key
+policy (`encryptionDetails.kmsKeyArn`) needs both statements below. Without them DSQL drops the
+records instead of delivering them in plaintext. DSQL encrypts `statement_text` and
+`parameters` with this key, and CloudWatch Logs decrypts them on delivery.
+
+In a multi-Region cluster, each cluster can have its own key. Run `get-cluster` in every Region
+and update each cluster's key, with that Region in `SourceArn`. `put-key-policy` replaces the
+whole policy, so for each key:
+
+1. Read the current policy into a new temporary directory (`DIR=$(mktemp -d)`):
+   `aws kms get-key-policy --key-id <key-arn> --policy-name default --region <region> --query Policy --output text > "$DIR/key-policy.json"`.
+2. Add both statements to its `Statement` array and keep every existing statement. Skip a
+   statement whose `Sid` is already there.
+3. Show the full merged policy to the user and get confirmation.
+4. Write it: `aws kms put-key-policy --key-id <key-arn> --policy-name default --policy file://"$DIR/key-policy.json" --region <region>`.
+5. Confirm that records keep arriving. See [records.md](records.md).
 
 ```json
 [
@@ -118,7 +145,8 @@ must also allow log delivery.
 
 1. **Reset settings first, once.** The cluster group shares one set of settings, so run the
    resets from any one Region. DSQL accepts setting changes only while every Region has a
-   delivery source. After you delete the source in any Region, DSQL rejects the resets.
+   delivery source. After you delete the source in any Region, DSQL rejects the resets (see
+   step 3).
    Other people may have made some of the settings, so let the user decide what to reset:
    - List the per-role settings with the `pg_db_role_setting` query in
      [settings.md](settings.md#viewing-settings), and show every `dsql_audit.*` entry to the
@@ -134,12 +162,19 @@ must also allow log delivery.
      deleted, and that they apply again when someone sets up delivery.
 2. **Delete the delivery in every Region** listed in `multiRegionProperties.clusters`, after
    all resets succeed. In each Region:
-   - Find the delivery ID: `aws logs describe-deliveries --region <region>`.
-   - Run `aws logs delete-delivery --id <delivery-id> --region <region>`, then
-     `aws logs delete-delivery-source --name <source> --region <region>`, and, if no other
-     delivery uses it,
+   - Find the cluster's delivery source and its delivery ID with the commands in
+     [Confirm Delivery](#confirm-delivery).
+   - Run `aws logs delete-delivery --id <delivery-id> --region <region>` first. CloudWatch Logs
+     rejects deleting a source that a delivery still uses.
+   - Then run `aws logs delete-delivery-source --name <source> --region <region>`, and, if no
+     other delivery uses the destination,
      `aws logs delete-delivery-destination --name <destination> --region <region>`.
-3. **Keep the records by default.** Delete the audit objects in S3 only if the user asks to.
+3. **If DSQL rejects a reset** because a Region has no delivery source (the error lists the
+   Regions), recreate only the delivery source there with `put-delivery-source` (see
+   [Set Up Delivery](#set-up-delivery-cli)). Wait until `sys.audit_delivery_status()` shows
+   `t` for every Region, run the resets, then delete the source again. This doesn't need a
+   delivery.
+4. **Keep the records by default.** Delete the audit objects in S3 only if the user asks to.
 
 **Deleted cluster:** DSQL stops generating records, but the delivery and delivery source stay
 in CloudWatch Logs. Delete them.
