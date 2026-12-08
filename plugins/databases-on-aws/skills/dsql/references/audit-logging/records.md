@@ -8,34 +8,44 @@ If the user customized the path, ask for the prefix.
 
 ## Fetch and Filter
 
-The filters below need `jq`. Download one hour of records, then filter by cluster:
+The filters below need `jq`. Download one hour of records into a new temporary directory, not
+the user's working directory, then filter by cluster:
 
 ```bash
-aws s3 cp s3://<bucket>/AWSLogs/<account-id>/dsql/<region>/2026/11/04/18/ ./dsql-audit/ --recursive
-gunzip -c ./dsql-audit/*.log.gz | jq -c 'select((.resource_arn // "") | endswith("/<cluster-id>"))' > records.jsonl
+DIR=$(mktemp -d) && cd "$DIR"
+aws s3 cp s3://<bucket>/AWSLogs/<account-id>/dsql/<region>/2026/11/04/18/ raw/ --recursive
+gunzip -c raw/*.log.gz | jq -c 'select((.resource_arn // "") | endswith("/<cluster-id>"))' > records.jsonl
 ```
+
+In a multi-Region cluster, each Region's cluster has its own ID. Filter each Region's records
+by the ID of that Region's cluster, from `multiRegionProperties.clusters`.
 
 A delivery created with `--record-fields` writes only those fields, and a `select` on a missing
 field returns nothing without an error. Before you trust an empty result, list the fields the
-records contain: `gunzip -c ./dsql-audit/*.log.gz | head -1 | jq -c keys`. The cluster filter
-needs `resource_arn`. The session, transaction, and deduplication steps below need
-`session_id`, `transaction_id`, and `statement_id`.
+records contain: `gunzip -c raw/*.log.gz | head -1 | jq -c keys`. The cluster filter needs
+`resource_arn`. The session, transaction, and deduplication steps below need `session_id`,
+`transaction_id`, and `statement_id`.
 
-Common questions:
+Common questions. `F` projects the fields to report. Add `statement_text` only when the
+question needs it:
 
 ```bash
+F='{t: (.event_timestamp / 1000 | floor | todate), iam_arn, session_user, session_id, transaction_id, class, command, object_name}'
 # Schema and permission changes
-jq -c 'select(.class == "DDL" or .class == "ROLE")
-  | {t: (.event_timestamp / 1000 | floor | todate), iam_arn, session_user, command, object_name}' records.jsonl
+jq -c 'select(.class == "DDL" or .class == "ROLE") | '"$F" records.jsonl
 # Who dropped a table
-jq -c 'select(.command == "DROP TABLE" and .object_name == "public.orders")' records.jsonl
+jq -c 'select(.command == "DROP TABLE" and .object_name == "public.orders") | '"$F" records.jsonl
 # Everything one IAM identity ran
-jq -c 'select(.iam_arn == "arn:aws:iam::<account-id>:role/<Role>")' records.jsonl
-# Changes to audit settings (DSQL always audits these). Skips reads such as current_setting('dsql_audit.log')
-jq -c 'select((.statement_text // "") | test("set_audit_config|reset_audit_config|(alter\\s+(system|role)\\b|\\bset\\s)[^;]*dsql_audit\\."; "i"))' records.jsonl
+jq -c 'select(.iam_arn == "arn:aws:iam::<account-id>:role/<Role>") | '"$F" records.jsonl
+# Changes to audit settings (DSQL always audits these), including every ALTER SYSTEM. Skips reads such as SHOW
+jq -c 'select(.command == "ALTER SYSTEM" or ((.command == "ALTER ROLE" or .command == "SET" or .command == "RESET") and ((.statement_text // "") | test("dsql_audit|reset\\s+all"; "i"))) or ((.statement_text // "") | test("(set|reset)_audit_config"; "i"))) | '"$F"' + {statement_text}' records.jsonl
 # The rest of one session
-jq -c 'select(.session_id == "<session-id>")' records.jsonl
+jq -c 'select(.session_id == "<session-id>") | '"$F" records.jsonl
 ```
+
+- **Audit setting functions:** Each `sys.set_audit_config` or `sys.reset_audit_config` call
+  produces a `FUNCTION` record and a `ROLE` record. The `ROLE` record's `statement_text` is the
+  `ALTER ROLE` statement DSQL ran, which names the role that was actually changed.
 
 - **Order:** Records can arrive out of order. Sort with
   `jq -s 'sort_by(.event_timestamp, .session_id, .transaction_id, .statement_id, .substatement_id)[]'`.
@@ -55,17 +65,24 @@ jq -c 'select(.session_id == "<session-id>")' records.jsonl
 1. Report each finding with these fields: `event_timestamp` (as UTC), `iam_arn`,
    `session_user`, `client_application`, `session_id`, `command`, and `object_name`.
 2. Pivot on `session_id` or `transaction_id` to see related statements.
-3. For the connection itself (source IP, authentication), cross-check CloudTrail
-   `DbConnect` / `DbConnectAdmin` data events for the same identity and time, if the trail
-   records data events.
-4. **MUST NOT** conclude that something didn't happen because no record exists. Records for one
+3. **A record shows that a statement ran, not that it committed.** DSQL also records the
+   statements of rolled-back transactions, and records have no success or rollback field.
+   Before you name who dropped or changed an object, check that the change is still in effect,
+   for example `SELECT to_regclass('public.orders');` returns `NULL` after a committed drop. If
+   the role's settings included the `misc` class, a `ROLLBACK` record with the same
+   `transaction_id` shows that the transaction rolled back.
+4. For the connection itself (source IP, authentication), join CloudTrail `DbConnect` /
+   `DbConnectAdmin` events on their `requestID`, which equals the record's `session_id`, if the
+   trail records data events.
+5. **MUST NOT** conclude that something didn't happen because no record exists. Records for one
    hour arrive in several files over several minutes, so download the hour again after the
    records have had time to arrive. Then check whether the statement's class was audited for
    that role at that time, whether
    audit-setting changes excluded the role, and whether `AuditLogDeliveryNotConfigured` was
    above `0` during the window. See [troubleshooting.md](troubleshooting.md).
-5. In a multi-Region cluster, DSQL records each statement only in the Region where it ran.
-   Search the prefix of every Region in the cluster group.
+6. In a multi-Region cluster, DSQL records each statement only in the Region where it ran.
+   Search the prefix of every Region in the cluster group, and filter each Region by its own
+   cluster ID.
 
 ## Record Fields
 

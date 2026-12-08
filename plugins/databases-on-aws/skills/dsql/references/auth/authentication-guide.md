@@ -126,9 +126,10 @@ For production applications:
 - Track cluster configuration changes
 - Set up alerts for suspicious activity
 
-**Query logging:**
+**SQL audit logging:**
 
-- Enable query logging if available
+- Record SQL statements to S3 with DSQL audit logging; see
+  [audit-logging/workflow.md](../audit-logging/workflow.md) (Workflow 13)
 - Monitor slow queries and connection patterns
 - Track failed authentication attempts
 - Review logs regularly for anomalies

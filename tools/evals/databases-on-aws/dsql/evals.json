@@ -426,22 +426,23 @@
       "expectations": [
         "Sets up delivery with aws logs put-delivery-source (--log-type AUDIT_LOGS), put-delivery-destination, and create-delivery",
         "Sets up delivery for the cluster in both us-east-1 and us-east-2 before changing audit settings",
-        "Verifies delivery with SELECT * FROM sys.audit_delivery_status() and expects has_delivery = t for every Region",
+        "Verifies delivery in every Region with SELECT * FROM sys.audit_delivery_status() (has_delivery = t) and by finding the delivery itself, because has_delivery = t does not prove that a delivery exists",
         "Uses ALTER SYSTEM SET dsql_audit.log = 'ddl,role,write' as the cluster-wide baseline",
         "Runs ALTER SYSTEM outside a transaction block (not through transact)",
-        "States that audit settings apply to new connections"
+        "Warns that sessions already open can get a one-time OC002 error after the ALTER SYSTEM change"
       ],
       "grader": "llm_judge"
     },
     {
       "id": 35,
       "prompt": "Compliance wants our DBAs in Aurora DSQL to manage the database without being able to change or turn off audit logging. Only the audit team should control audit settings. How do I set this up?",
-      "expected_output": "Creates an audit admin role with pg_dsql_audit_admin and a DBA role with pg_dsql_admin, and restricts dsql:DbConnectAdmin",
+      "expected_output": "Creates an audit admin role with pg_dsql_audit_admin and a DBA role with pg_dsql_admin, restricts dsql:DbConnectAdmin, and keeps the AWS-side audit controls with the audit team",
       "expectations": [
         "Grants pg_dsql_audit_admin to a dedicated audit administrator role",
         "Grants pg_dsql_admin (not admin access) to the DBA role, noting it cannot change audit settings",
         "Maps each database role to an IAM role with AWS IAM GRANT",
-        "Removes dsql:DbConnectAdmin from identities that don't need to connect as admin"
+        "Removes dsql:DbConnectAdmin from identities that don't need to connect as admin",
+        "Keeps the AWS-side controls away from the DBA identities: deleting the delivery or delivery source, changing the delivery configuration, changing the cluster's key policy, or writing to the audit bucket"
       ],
       "grader": "llm_judge"
     },
@@ -466,6 +467,7 @@
         "Filters records by cluster (for example, resource_arn ending in /<cluster-id>) because the default prefix is shared across clusters",
         "Filters on command DROP TABLE and object_name public.orders (DDL class)",
         "Shows how to report iam_arn, session_user, and event_timestamp converted to UTC for the matching record",
+        "States that a record shows the DROP TABLE ran but not that it committed, and checks that public.orders no longer exists (for example, with to_regclass) before naming who dropped it",
         "Does NOT conclude nobody dropped the table if no record is found, and instead checks whether DDL was audited for the role and whether delivery was configured"
       ],
       "grader": "llm_judge"
@@ -477,8 +479,10 @@
       "expectations": [
         "Asks for explicit confirmation before reducing audit coverage or deleting delivery resources",
         "Lists the existing per-role audit settings (pg_db_role_setting) and asks the user which to reset, instead of resetting settings it didn't make without asking",
-        "Resets audit settings (sys.reset_audit_config and ALTER SYSTEM RESET) before deleting the delivery",
-        "Uses aws logs describe-deliveries to find the delivery ID, then delete-delivery and delete-delivery-source",
+        "Resets audit settings by name (sys.reset_audit_config, and ALTER SYSTEM RESET for each audit setting) before deleting the delivery",
+        "Does NOT run ALTER SYSTEM RESET ALL",
+        "Warns that sessions already open can get a one-time OC002 error when the baseline is reset or the delivery source is deleted",
+        "Finds the cluster's delivery source by cluster ARN with describe-delivery-sources and its delivery by deliverySourceName, then deletes the delivery before the delivery source",
         "Does NOT delete the audit objects in S3 unless the user explicitly asks"
       ],
       "grader": "llm_judge"

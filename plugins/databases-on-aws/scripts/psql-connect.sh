@@ -158,7 +158,7 @@ if [[ -n "$COMMAND" ]]; then
     exit 1
   fi
   # Reject SQL comment sequences that could hide injected code
-  if echo "$stripped" | grep -qE -- '--|\\/\\*'; then
+  if echo "$stripped" | grep -qE -- '--|/\*'; then
     echo "Error: SQL comments (-- or /*) are not allowed in commands." >&2
     exit 1
   fi
