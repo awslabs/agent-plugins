@@ -298,6 +298,8 @@ Keep `.mcp.json` minimal and focused:
 - Servers available globally
 - Optional nice-to-have integrations
 
+The build also generates a portable `mcp.json` from `.mcp.json` for clients that implement the [Agent Plugins specification](https://agent-plugins.org/). See [Agent Plugins Manifests](./DEVELOPMENT_GUIDE.md#agent-plugins-manifests) for what it leaves out.
+
 ## File Organization
 
 ### References Directory

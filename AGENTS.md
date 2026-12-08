@@ -41,6 +41,8 @@ agent-plugins/
 │   │   ├── .claude-plugin/
 │   │   │   └── plugin.json       # Plugin manifest
 │   │   ├── .mcp.json             # MCP server definitions
+│   │   ├── plugin.json           # Agent Plugins manifest (generated)
+│   │   ├── mcp.json              # Agent Plugins MCP config (generated)
 │   │   └── skills/
 │   │       └── deploy/
 │   │           ├── SKILL.md     # Main skill (auto-triggers)
@@ -72,6 +74,7 @@ agent-plugins/
 │   ├── marketplace.schema.json
 │   ├── plugin.schema.json
 │   ├── mcp.schema.json
+│   ├── agent-plugins-*.schema.json  # Official Agent Plugins 1.0.0 schemas
 │   └── skill-frontmatter.schema.json
 ├── tools/                        # Lint, validation, and eval scripts
 │   ├── evals/                    # Eval suites for plugins, kept separate from plugin clients
@@ -92,6 +95,17 @@ agent-plugins/
 ├── .pre-commit-config.yaml
 └── README.md
 ```
+
+## Agent Plugins Specification
+
+Every plugin is also a portable [Agent Plugins](https://agent-plugins.org/) 1.0.0 package, so clients that implement that specification can load it without a client-specific manifest. `mise run build` generates the two portable files of each plugin from the Claude ones:
+
+| Generated file               | Source                       | Notes                                                                    |
+| ---------------------------- | ---------------------------- | ------------------------------------------------------------------------ |
+| `plugins/<name>/plugin.json` | `.claude-plugin/plugin.json` | Portable metadata only (`name`, `version`, `description`, `author`, ...) |
+| `plugins/<name>/mcp.json`    | `.mcp.json`                  | Explicit transport `type`; servers with `"disabled": true` are left out  |
+
+Edit the Claude files, never the generated ones: CI fails when they are out of date. Skills are found in `skills/` by convention. Hooks are not part of the specification and stay client-specific.
 
 ## MCP Servers
 
@@ -149,10 +163,11 @@ mise run lint:md       # Lint Markdown (incl. SKILL.md)
 mise run lint:md:fix   # Lint Markdown with auto-fix
 mise run lint:manifests   # Validate JSON manifests (marketplace, plugin, MCP)
 mise run lint:cross-refs  # Validate cross-references between manifests
+mise run generate:agent-plugins  # Regenerate the portable Agent Plugins manifests (build runs it)
 mise run lint          # All linters
 mise run test          # Run unit tests (pytest for Python; npm/jest when a package.json defines tests)
 mise run security      # All security scans (Bandit, SemGrep, Gitleaks, Checkov, Grype, zizmor)
-mise run build         # Full build: lint + fmt:check + validate + test + security
+mise run build         # Full build: generate + lint + fmt:check + validate + test + security
 ```
 
 See `mise.toml` for the full task list and tool versions.

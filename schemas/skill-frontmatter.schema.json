@@ -16,6 +16,11 @@
       "description": "Hint for expected arguments",
       "type": "string"
     },
+    "compatibility": {
+      "description": "Environment requirements (Agent Skills spec)",
+      "maxLength": 500,
+      "type": "string"
+    },
     "context": {
       "description": "Run in forked subagent context",
       "enum": [

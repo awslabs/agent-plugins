@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "author": {
+    "name": "Amazon Web Services"
+  },
+  "description": "Deploy and host websites and web apps on AWS with AWS Amplify Gen 3: environments, Git and pull request deploys, custom domains, logs, and a managed Postgres backend with sign-in and row level security. Also covers existing Amplify Gen 2 projects.",
+  "homepage": "https://github.com/awslabs/agent-plugins",
+  "keywords": [
+    "aws",
+    "amplify",
+    "amplify-gen3",
+    "amplify-gen2",
+    "hosting",
+    "deployment",
+    "fullstack",
+    "postgres",
+    "authentication",
+    "storage",
+    "graphql",
+    "functions"
+  ],
+  "license": "Apache-2.0",
+  "name": "aws-amplify",
+  "repository": "https://github.com/awslabs/agent-plugins",
+  "version": "2.0.0"
+}

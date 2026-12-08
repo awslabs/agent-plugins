@@ -28,6 +28,7 @@ function loadAllowedProperties() {
     "user-invocable",
     "disable-model-invocation",
     "license",
+    "compatibility",
     "metadata",
   ]);
 
@@ -181,6 +182,18 @@ module.exports = {
           context: "XML tag in description",
         });
       }
+    }
+
+    // Agent Skills: `metadata` maps strings to strings, and strict clients skip a
+    // skill whose value is a YAML list or map. This catches the usual form, an
+    // inline `tags: [a, b]`; a block list (`- a`) would need a YAML parser.
+    const metadata = frontmatter.match(/^metadata:(.*(?:\n[ \t]+.*)*)/m);
+    if (metadata && /(?:^|\n[ \t]+[\w-]+:)[ \t]*[[{]/.test(metadata[1])) {
+      onError({
+        lineNumber: 2,
+        detail: 'Metadata values must be strings: write "tags: a, b", not "tags: [a, b]"',
+        context: "Non-string metadata value",
+      });
     }
 
     // Check for non-spec frontmatter properties

@@ -60,6 +60,9 @@ run = [
   "ajv validate -s schemas/codex-marketplace.schema.json -d '.agents/plugins/marketplace.json' --all-errors --errors=text",
   "ajv validate -s schemas/codex-plugin.schema.json -d 'plugins/**/.codex-plugin/plugin.json' --all-errors --errors=text",
   "ajv validate -s schemas/mcp.schema.json -d 'plugins/**/.mcp.json' --all-errors --errors=text",
+  # Portable Agent Plugins manifests (generated). The official schemas are draft 2020-12.
+  "ajv validate --spec=draft2020 -s schemas/agent-plugins-plugin.schema.json -d 'plugins/*/plugin.json' --all-errors --errors=text",
+  "ajv validate --spec=draft2020 -s schemas/agent-plugins-mcp.schema.json -d 'plugins/*/mcp.json' --all-errors --errors=text",
 ]
 
 [tasks."lint:cross-refs"]
@@ -96,6 +99,14 @@ run = [
     { task = "validate:refs" },
     { task = "validate:size" }
 ]
+
+# ============
+# GENERATION
+# ============
+
+[tasks."generate:agent-plugins"]
+description = "Generate the portable Agent Plugins manifests (plugin.json, mcp.json) from the Claude ones"
+run = "uv run tools/generate_agent_plugins_manifests.py"
 
 # =============
 # SCAFFOLDING
@@ -201,8 +212,9 @@ run = [
 # ===============
 
 [tasks.build]
-description = "Complete build: lint, format, validate, test, security scans"
+description = "Complete build: generate, lint, format, validate, test, security scans"
 run = [
+    { task = "generate:agent-plugins" },
     { task = "lint" },
     { task = "fmt:check" },
     { task = "validate" },

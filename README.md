@@ -14,7 +14,7 @@ _Read this in other languages: [日本語](README.jp.md)_
 
 ## Agent Plugins for AWS
 
-Agent Plugins for AWS equip AI coding agents with the skills to help you architect, deploy, and operate on AWS. Agent plugins are currently supported by Claude Code, Codex, and Cursor.
+Agent Plugins for AWS equip AI coding agents with the skills to help you architect, deploy, and operate on AWS. Agent plugins are currently supported by Claude Code, Codex, Cursor, GitHub Copilot, Kiro, and other clients that implement the [Agent Plugins specification](https://agent-plugins.org/).
 
 AI coding agents are increasingly used in software development, helping developers write, review, and deploy code more efficiently. Agent skills and the broader agent plugin packaging model are emerging as best practices for steering coding agents toward reliable outcomes without bloating model context. Instead of repeatedly pasting long AWS guidance into prompts, developers can now encode that guidance as reusable, versioned capabilities that agents invoke when relevant. This improves determinism, reduces context overhead, and makes agent behavior easier to standardize across teams. Agent plugins act as containers that package different types of expertise artifacts together. A single agent plugin can include:
 
@@ -118,11 +118,20 @@ To try these plugins in Codex from this repo:
 4. Open the plugin directory, choose the `Agent Plugins for AWS` marketplace,
    and install the plugin you want to use.
 
-Known limitation:
+Or, from the command line:
 
-- Claude-specific automatic hooks are not yet wired into the Codex manifests.
-- The `databases-on-aws` prompt hook is included because it does not depend on
-  Claude-specific environment variables.
+```bash
+codex plugin marketplace add awslabs/agent-plugins
+codex plugin add deploy-on-aws@agent-plugins-for-aws
+```
+
+Known limitations:
+
+- Current Codex versions load a plugin from its portable manifest, so the
+  [limits of the portable package](#other-agent-plugins-clients) apply.
+- The plugin hooks are written for Claude Code and do not run in Codex.
+- Codex loads only the first 8,000 bytes of a plugin skill that you select with
+  `$`. Most skills here are longer, so ask in natural language instead.
 
 ### Cursor
 
@@ -135,16 +144,47 @@ You can install the **deploy-on-aws** plugin from the [Cursor Marketplace](https
 - Select the scope for the installed plugin
 - The plugin should appear under `Plugins -> Installed`
 
-### Kiro (experimental)
+### GitHub Copilot
 
-You can convert Claude Code plugins into Kiro format using the third-party [`@every-env/compound-plugin`](https://www.npmjs.com/package/@every-env/compound-plugin) CLI. This converts skills (SKILL.md workflow instructions and reference documents) and MCP server configs into Kiro's `.kiro/` format.
+GitHub Copilot CLI and Visual Studio Code find the plugins through the marketplace in this repository. See [Plugins for GitHub Copilot](https://docs.github.com/en/copilot/concepts/customizations/plugins) for the other Copilot surfaces.
+
+Copilot CLI:
+
+```bash
+copilot plugin marketplace add awslabs/agent-plugins
+copilot plugin install deploy-on-aws@agent-plugins-for-aws
+```
+
+Visual Studio Code: run **Chat: Install Plugin from Source** from the Command Palette and enter `awslabs/agent-plugins`.
+
+These clients load a plugin from its portable manifest, so the [limits of the portable package](#other-agent-plugins-clients) apply.
+
+### Kiro
+
+Kiro installs a plugin as a [power](https://kiro.dev/docs/powers/installation/), one plugin directory at a time:
+
+1. In the Kiro IDE, open the Powers panel and choose **Add Custom Power**.
+2. Select **Import power from a repository URL** and enter the URL of the plugin directory, for example `https://github.com/awslabs/agent-plugins/tree/main/plugins/deploy-on-aws`.
+3. Select **Install**.
+
+With the Kiro CLI, install from a clone of this repository:
+
+```bash
+kiro-cli powers install ./agent-plugins/plugins/deploy-on-aws
+```
+
+Kiro loads a plugin from its portable manifest, so the [limits of the portable package](#other-agent-plugins-clients) apply.
+
+#### Converting to the Kiro format (experimental)
+
+You can also convert Claude Code plugins into Kiro format using the third-party [`@every-env/compound-plugin`](https://www.npmjs.com/package/@every-env/compound-plugin) CLI. This converts skills (SKILL.md workflow instructions and reference documents) and MCP server configs into Kiro's `.kiro/` format.
 
 Requires [Bun](https://bun.sh) (latest version recommended).
 
 > [!NOTE]
 > Hook conversion is a work in progress — hooks are currently dropped entirely during conversion because the Claude Code and Kiro hook models are not 1:1. Skills and MCP servers are fully supported.
 
-#### Project scope
+##### Project scope
 
 Writes to `.kiro/` in the current working directory:
 
@@ -153,7 +193,7 @@ COMPOUND_PLUGIN_GITHUB_SOURCE=https://github.com/awslabs/agent-plugins \
   bunx @every-env/compound-plugin install deploy-on-aws --to kiro
 ```
 
-#### Global scope
+##### Global scope
 
 Writes to `~/.kiro/` so skills are available across all projects:
 
@@ -174,6 +214,16 @@ Replace `deploy-on-aws` with any plugin name from the table above (e.g., `aws-se
 > ```
 
 For issues with the conversion tool, please report them at [EveryInc/compound-engineering-plugin](https://github.com/EveryInc/compound-engineering-plugin/issues).
+
+### Other Agent Plugins clients
+
+Each directory under `plugins/` is a package in the vendor-neutral [Agent Plugins](https://agent-plugins.org/) format (version 1.0.0): a `plugin.json` manifest, skills in `skills/`, and MCP servers in `mcp.json`. A [client that implements the specification](https://agent-plugins.org/compatible-clients) can load a plugin from its directory. Follow your client's instructions for adding a plugin from a local folder or a Git repository, and point it at `plugins/<plugin-name>`.
+
+The portable package carries skills and MCP servers only. A client that loads it differs from Claude Code in these ways:
+
+- Hooks do not run. The specification does not cover hooks, so those of `aws-serverless`, `databases-on-aws` and `deploy-on-aws` run only in clients that read the Claude Code plugin format.
+- MCP servers marked `disabled` in a plugin's `.mcp.json` are left out: `aurora-dsql` and `cloudwatch` in `databases-on-aws`. To use one, add it to your client's own MCP configuration.
+- Each client applies its own MCP timeouts. The 120-second tool timeout that `aws-serverless` and `deploy-on-aws` set in `.mcp.json` does not carry over.
 
 ## amazon-location-service
 
