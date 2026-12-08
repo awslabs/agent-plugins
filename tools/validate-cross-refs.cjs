@@ -5,6 +5,7 @@
  * - marketplace.json plugins[] -> plugin directories exist
  * - marketplace.json plugins[].name -> plugin.json name
  * - Plugin directories are not symlinks (security)
+ * - A plugin declares the same version in every manifest and marketplace entry
  * - Warns if plugin has no skills/ directory
  */
 
@@ -16,10 +17,14 @@ const path = require("path");
 const CLAUDE_MARKETPLACE_PATH = ".claude-plugin/marketplace.json";
 const CODEX_MARKETPLACE_PATH = ".agents/plugins/marketplace.json";
 const PLUGINS_ROOT = "plugins";
+// The manifests a plugin directory can hold: Claude, Codex, and the portable one.
+const MANIFESTS = [[".claude-plugin", "plugin.json"], [".codex-plugin", "plugin.json"], ["plugin.json"]];
 
 const BASE_DIR = path.resolve(process.cwd(), PLUGINS_ROOT);
 let validationErrors = [];
 let validationWarnings = [];
+// plugin name -> Map(file -> version), filled while the marketplaces are validated
+const versions = new Map();
 
 /**
  * Resolve and validate path stays under BASE_DIR (path traversal protection).
@@ -148,7 +153,29 @@ function validatePlugin(plugin, marketplacePath, manifestPathParts) {
     error(`Name mismatch: ${marketplacePath} says "${pluginName}", but ${pluginJsonPath} says "${pluginJson.name}"`);
   }
 
-  // Check 6: skills/ directory exists (warning only)
+  // Check 6: versions are recorded here and compared once every marketplace is read
+  if (pluginJson.version === undefined) {
+    error(`Missing "version" for "${pluginName}" in ${path.relative(process.cwd(), pluginJsonPath)}`);
+  }
+  if (plugin.version !== undefined) {
+    recordVersion(pluginName, marketplacePath, plugin.version);
+  }
+  // Every manifest in the directory counts, whichever marketplace lists the plugin.
+  for (const parts of MANIFESTS) {
+    // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
+    const manifestPath = path.join(pluginDir, ...parts);
+    let version;
+    try {
+      version = JSON.parse(fs.readFileSync(manifestPath, "utf8")).version; // nosemgrep: gitlab.eslint.detect-non-literal-fs-filename, javascript.lang.security.audit.detect-non-literal-fs-filename.detect-non-literal-fs-filename
+    } catch {
+      continue; // absent, or already reported for the marketplace that names it
+    }
+    if (version !== undefined) {
+      recordVersion(pluginName, path.relative(process.cwd(), manifestPath), version);
+    }
+  }
+
+  // Check 7: skills/ directory exists (warning only)
   // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
   const skillsDir = path.join(pluginDir, "skills");
   if (!fs.existsSync(skillsDir)) { // nosemgrep: gitlab.eslint.detect-non-literal-fs-filename, javascript.lang.security.audit.detect-non-literal-fs-filename.detect-non-literal-fs-filename
@@ -158,10 +185,26 @@ function validatePlugin(plugin, marketplacePath, manifestPathParts) {
   }
 }
 
+function recordVersion(pluginName, file, version) {
+  if (!versions.has(pluginName)) versions.set(pluginName, new Map());
+  versions.get(pluginName).set(file, version);
+}
+
+// A version raised in one file but not the others ships the old version to some clients.
+function validateVersionSync() {
+  for (const [pluginName, files] of versions) {
+    if (new Set(files.values()).size > 1) {
+      const detail = [...files].map(([file, version]) => `${file} says ${version}`).join(", ");
+      error(`Version mismatch for "${pluginName}": ${detail}`);
+    }
+  }
+}
+
 // Run validation
 console.log("=== Cross-Reference Validation ===\n");
 validateMarketplace(CLAUDE_MARKETPLACE_PATH, [".claude-plugin", "plugin.json"]);
 validateMarketplace(CODEX_MARKETPLACE_PATH, [".codex-plugin", "plugin.json"]);
+validateVersionSync();
 
 // Summary
 console.log("\n=== Summary ===");

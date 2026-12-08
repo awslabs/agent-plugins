@@ -637,3 +637,14 @@ To try the setup without waiting for the night:
 ```bash
 gh workflow run upgrade-main.yml --repo awslabs/agent-plugins
 ```
+
+## Plugin Version Check
+
+The `Require plugin version bump` job of the [Pull Request Validation](./../.github/workflows/pull-request-lint.yml) workflow fails when a pull request changes a plugin without raising its version, or leaves a generated manifest out of date. It reports on pull requests and in the merge queue.
+
+A failing check does not stop a merge until it is a required check. To make it one, add `Require plugin version bump` to the required status checks of the `default-branch` ruleset (**Settings > Rules > Rulesets**). Before you do:
+
+- The check reports on a pull request only after a new event, so pull requests that are already open need a push, or to be closed and reopened.
+- The ruleset has no bypass actors. Once the check is required, a change to a plugin cannot merge without a higher version.
+
+The merge queue is where this matters most. Two pull requests can raise the same plugin to the same version, and each passes on its own. The second one then merges without raising the version, unless the check is required.

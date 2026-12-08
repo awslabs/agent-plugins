@@ -57,7 +57,7 @@ When reviewing a PR, verify:
 2. **PR title** - Follows [conventional commits](https://www.conventionalcommits.org/) format (`fix:`, `feat:`, `chore:`, etc.). Enforced by CI.
 3. **Contributor statement** - PR body includes the license contribution acknowledgment. Enforced by CI (exempts `awslabs-mcp` and `dependabot[bot]`).
 4. **Design quality** - For plugin changes, use the review checklist in [Design Guidelines](./DESIGN_GUIDELINES.md#review-checklist)
-5. **Versioning** - Plugin version changes follow [semantic versioning](https://semver.org/). Breaking changes require a major bump, new features a minor bump, bug fixes a patch bump.
+5. **Versioning** - A PR that changes a plugin raises that plugin's version, following [semantic versioning](https://semver.org/). Breaking changes require a major bump, new features a minor bump, bug fixes a patch bump. Checked by CI (`Require plugin version bump`, see [Plugin Versions](./DEVELOPMENT_GUIDE.md#plugin-versions)), which stops a merge only once an administrator [makes the check required](./ADMINISTRATORS_GUIDE.md#plugin-version-check). The build fails when the manifests and the marketplace entry of a plugin state different versions.
 6. **New plugins** - PRs that add a new directory under `plugins/` must also include:
    - A CODEOWNERS entry for the plugin directory (see [Plugin Teams](#plugin-teams))
    - An entry in the marketplace manifest (`.claude-plugin/marketplace.json`)
@@ -116,7 +116,7 @@ All workflows are in [`.github/workflows/`](../.github/workflows/):
 | ------------------------ | -------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `build.yml`              | PR, push to main           | Full build (`mise run build`: lint + format check + security)                                             |
 | `build-codebuild.yml`    | `workflow_dispatch`        | Full build on AWS CodeBuild (see [Administrators Guide](./ADMINISTRATORS_GUIDE.md#codebuild-integration)) |
-| `pull-request-lint.yml`  | PR                         | Conventional commit title validation, contributor statement check                                         |
+| `pull-request-lint.yml`  | PR, merge queue            | Conventional commit title validation, contributor statement check, plugin version bump check              |
 | `merge-prevention.yml`   | PR, merge queue            | `do-not-merge` label and `HALT_MERGES` enforcement                                                        |
 | `security-scanners.yml`  | PR, push to main           | Bandit, SemGrep, Gitleaks, Checkov, Grype                                                                 |
 | `codeql.yml`             | PR, push to main, schedule | GitHub CodeQL analysis                                                                                    |

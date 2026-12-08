@@ -67,3 +67,33 @@ jobs:
                 console.log("%j", expected);
                 core.setFailed(`${process.env.HELP}: ${expected}`);
             }
+
+  versionBump:
+    name: Require plugin version bump
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0  # the check compares with the merge base
+          persist-credentials: false
+
+      # Both steps also run in the merge queue, where they see what a pull request
+      # becomes on top of the current main: a second pull request that raised a plugin
+      # to the same version as the first, or one that predates a generated file. They
+      # stop such a merge only if this job is a required check of the branch ruleset
+      # (see "Plugin Version Check" in docs/ADMINISTRATORS_GUIDE.md).
+      - name: Check that changed plugins raise their version
+        env:
+          BASE: ${{ github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}
+        run: python3 tools/validate-version-bump.py "$BASE"
+
+      - name: Check that the generated manifests are current
+        run: |
+          python3 tools/generate_agent_plugins_manifests.py
+          git add --all plugins
+          if ! git diff --cached --exit-code -- plugins; then
+            echo "::error::The generated plugin.json or mcp.json files are out of date. Run 'mise run build' and commit the result."
+            exit 1
+          fi

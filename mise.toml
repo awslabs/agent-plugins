@@ -93,6 +93,12 @@ run = "uv run tools/validate-size.py"
 description = "Check HTTPS URLs in markdown files return 200 (network-dependent, not in build)"
 run = "uv run tools/validate-urls.py"
 
+[tasks."validate:version-bump"]
+description = "Check that every changed plugin raises its version (not in build: it compares with a base revision)"
+# Pass the revision the change merges into, e.g. `mise run validate:version-bump
+# origin/main`. Defaults to upstream/main, then origin/main.
+run = "uv run tools/validate-version-bump.py"
+
 [tasks.validate]
 description = "Run all validation checks"
 run = [

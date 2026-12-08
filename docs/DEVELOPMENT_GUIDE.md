@@ -52,15 +52,12 @@ plugin picker and you can install any of the local AWS plugins from there.
 
 ### Regenerating Codex manifests
 
-If you update Claude plugin manifests or marketplace metadata, regenerate the
-Codex files with:
-
-```bash
-python3 tools/generate_codex_manifests.py
-```
-
-This keeps the Codex marketplace and per-plugin Codex manifests aligned with the
-Claude source manifests.
+`tools/generate_codex_manifests.py` created the Codex marketplace and the
+per-plugin Codex manifests from the Claude ones. It has no interface metadata for
+the plugins added since, so it stops with an error: edit
+`plugins/*/.codex-plugin/plugin.json` by hand until it is brought up to date. The
+build fails when a Codex manifest states another version than the Claude one (see
+[Plugin Versions](#plugin-versions)).
 
 ## Agent Plugins Manifests
 
@@ -91,6 +88,24 @@ For plugin authors this means:
 - A change to `.mcp.json` reaches the last three rows through the generated `mcp.json`. Look at the generated file when you add or change a server.
 - Hooks and the `.mcp.json` fields `disabled` and `timeout` have no portable equivalent, so they do not reach the clients that read `mcp.json`. Keep what a skill needs to work inside `skills/`.
 - A stdio MCP server started from `mcp.json` runs in the plugin directory, not in the user's project.
+
+## Plugin Versions
+
+Clients cache an installed plugin under its version. If you change a plugin and keep its version, users who already installed it do not receive the change. Whenever you change files under `plugins/<name>/`, other than its top-level Markdown docs and the two generated manifests, raise the version following [semantic versioning](https://semver.org/) in three places:
+
+1. `plugins/<name>/.claude-plugin/plugin.json`
+2. `plugins/<name>/.codex-plugin/plugin.json`
+3. The plugin's entry in `.claude-plugin/marketplace.json`
+
+Then run `mise build`. It regenerates `plugins/<name>/plugin.json` and names any place where the version differs.
+
+The `Require plugin version bump` check runs on every pull request and in the merge queue. To run it before you push:
+
+```bash
+mise run validate:version-bump
+```
+
+It compares your working tree with the commit where your branch left `upstream/main`, or `origin/main` when there is no `upstream` remote. CI checks the result of merging your branch into the current `main`, so fetch and rebase first to get the same answer. To compare with another revision, pass it as an argument: `mise run validate:version-bump origin/main`.
 
 ## Working on Your Contribution
 

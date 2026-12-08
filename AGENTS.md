@@ -107,6 +107,16 @@ Every plugin is also a portable [Agent Plugins](https://agent-plugins.org/) 1.0.
 
 Edit the Claude files, never the generated ones: CI fails when they are out of date. Skills are found in `skills/` by convention. Hooks are not part of the specification and stay client-specific.
 
+## Plugin Versions
+
+Clients cache a plugin under its version, so a change released under an unchanged version never reaches users who already installed it. A pull request that changes a plugin (anything under `plugins/<name>/` except its top-level Markdown docs and the two generated files above) MUST raise that plugin's version, following [semver](https://semver.org/):
+
+1. Raise `version` in `plugins/<name>/.claude-plugin/plugin.json`.
+2. Repeat it in `plugins/<name>/.codex-plugin/plugin.json` and in the plugin's entry in `.claude-plugin/marketplace.json`.
+3. Run `mise run build`: it regenerates `plugins/<name>/plugin.json` and fails if the copies disagree.
+
+The `Require plugin version bump` check on pull requests verifies step 1 and that the generated files are current; run the first part locally with `mise run validate:version-bump`. A change to the generated files alone does not call for a new version, so a change to `tools/generate_agent_plugins_manifests.py` that alters them MUST raise the version of every plugin it alters.
+
 ## MCP Servers
 
 ### deploy-on-aws
@@ -162,8 +172,9 @@ mise run fmt:check     # Check formatting (CI)
 mise run lint:md       # Lint Markdown (incl. SKILL.md)
 mise run lint:md:fix   # Lint Markdown with auto-fix
 mise run lint:manifests   # Validate JSON manifests (marketplace, plugin, MCP)
-mise run lint:cross-refs  # Validate cross-references between manifests
+mise run lint:cross-refs  # Validate cross-references and version agreement between manifests
 mise run generate:agent-plugins  # Regenerate the portable Agent Plugins manifests (build runs it)
+mise run validate:version-bump   # Check that changed plugins raise their version
 mise run lint          # All linters
 mise run test          # Run unit tests (pytest for Python; npm/jest when a package.json defines tests)
 mise run security      # All security scans (Bandit, SemGrep, Gitleaks, Checkov, Grype, zizmor)

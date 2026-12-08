@@ -7,6 +7,7 @@
 #### Changes
 
 <!-- Description of changes:* -->
+<!-- If you changed a plugin, raise its version: see docs/DEVELOPMENT_GUIDE.md#plugin-versions -->
 
 #### Acknowledgment
 

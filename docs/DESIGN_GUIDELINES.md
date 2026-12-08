@@ -488,6 +488,8 @@ MAJOR (2.0.0) - version when you make incompatible (breaking) changes
 MINOR (1.1.0) - version when you add functionality in a backward compatible manner
 PATCH (1.0.1) - version when you make backward compatible bug fixes
 
+Every pull request that changes a plugin raises its version, because clients only deliver a change to existing users under a new version. CI checks this: see [Plugin Versions](./DEVELOPMENT_GUIDE.md#plugin-versions).
+
 ### Deprecation Strategy
 
 When removing/changing skills:
@@ -549,7 +551,7 @@ Before submitting a plugin, verify:
 
 - [ ] Plugin has clear, focused purpose (not bundling unrelated features)
 - [ ] README includes overview, skills list, installation, and usage examples
-- [ ] Plugin follows semantic versioning (semver)
+- [ ] Plugin follows semantic versioning (semver), and the version is raised in every pull request that changes the plugin
 - [ ] Tags are descriptive and aid discoverability (3-7 specific keywords)
 
 **Skill Quality:**
