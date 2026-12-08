@@ -40,6 +40,6 @@ export const auth = defineAuth({
 ```
 
 - Set each secret with `npx ampx sandbox secret set GOOGLE_CLIENT_ID` and in the console for branches ([Secrets](gen2-sandbox-secrets.md#secrets-and-environment-variables)).
-- Providers default to minimal scopes: add `'email'` and `'profile'` or user attributes do not populate. Google's `name` claim maps to Cognito `fullname` (NOT `name`).
+- Each provider defaults to one minimal scope (Google `profile`, Facebook `public_profile`, Amazon `profile`, Apple `name`, OIDC `openid`): add the provider's email scope, or email does not populate. Map Google's `name` claim with the key `fullname` (`fullname: 'name'`); the Cognito attribute is `name`.
 - Frontend: `signInWithRedirect({ provider: 'Google' })`; OIDC/SAML: `signInWithRedirect({ provider: { custom: 'MySAML' } })`. Native, Expo and Flutter callback URLs MUST match `callbackUrls`.
 - Provider-side setup: you SHOULD consult AWS documentation via the available tools, else web search or the AWS CLI. Lower-level settings: `backend.auth.resources.cfnResources`.

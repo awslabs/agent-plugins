@@ -36,4 +36,4 @@ A deployed backend's auth emails (verification, password reset, magic link, one-
 - two files naming one template, such as `verification.fr.html` and `verification.FR.html`;
 - a symlinked template: replace the link with the file.
 
-A template whose body misses a required variable or uses an unknown one fails the deployment, naming the flow (and, for a `<flow>.<locale>.html`, the file) ([backend-troubleshooting-deploy-failures.md](backend-troubleshooting-deploy-failures.md)).
+A template whose body misses a required variable or uses an unknown one fails the deployment, naming the flow (and, for a `<flow>.<locale>.html`, the file) ([backend-troubleshooting-deploy-config.md](backend-troubleshooting-deploy-config.md)).

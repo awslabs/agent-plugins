@@ -1,6 +1,6 @@
 # Metrics
 
-Amplify Gen 3 publishes an app's metrics to Amazon CloudWatch in your account, in the app's Region, under one namespace, `AWS/AmplifyGen3`: the site's requests (`Web*`), its server code (`Compute*`), the managed firewall (`Waf*`), the backend's requests and their credential checks (`Backend*`, `Auth*`) and its database (`Database*`). Metrics count every request, so they answer "how many" and "since when" where the sampled access log can't. Read them with the AWS CLI ([Read metrics](#read-metrics)). To find the cause behind a count, go to the log the same row names ([debugging.md](debugging.md)).
+Amplify Gen 3 publishes an app's metrics to Amazon CloudWatch in your account, in the app's Region, under one namespace, `AWS/AmplifyGen3`: the site's requests (`Web*`), its server code (`Compute*`), the managed firewall (`Waf*`), the backend's requests and their credential checks (`Backend*`, `Auth*`) and its database (`Database*`). Metrics count every request, so they answer "how many" and "since when" where the sampled access log can't. Read them with the AWS CLI ([Read metrics](#read-metrics)). The app's **Monitoring** page in the Amplify Gen 3 console charts them, with its **Logs** page beside it: send a user who wants to watch the app there (open the `Monitor:` link `deploy` printed, then **Monitoring** in the app's menu), not to a CloudWatch console link. To find the cause behind a count, go to the log the same row names ([debugging.md](debugging.md)).
 
 ## Contents
 

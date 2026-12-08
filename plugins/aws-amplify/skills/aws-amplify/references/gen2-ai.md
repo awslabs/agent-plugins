@@ -2,7 +2,7 @@
 
 `a.conversation()` (multi-turn) and `a.generation()` (single-turn) in the data schema, each with `a.ai.model('<name>')`. Common mistakes: conversation without `allow.owner()`; generation with `allow.owner()` or a non-Claude model.
 
-AI routes MUST be defined in the data schema (`a.schema()` in `amplify/data/resource.ts`); `backend.ts` needs only `defineBackend({ data })` (plus `auth` for owner routes).
+AI routes MUST be defined in the data schema (`a.schema()` in `amplify/data/resource.ts`); `backend.ts` needs only `defineBackend({ data })` (plus `auth` unless every route uses `allow.publicApiKey()`).
 
 **Models** are chosen with `a.ai.model('<name>')` in both route types. The names it accepts are the ones the project's `@aws-amplify/backend` types allow (TypeScript rejects any other; upgrade the package for newer models); the current list is at https://docs.amplify.aws/react/ai/concepts/models/. For any other Bedrock model use `aiModel: { resourcePath: '<bedrock-model-id>' }`, with an id from `aws bedrock list-foundation-models --query "modelSummaries[].modelId"`.
 
@@ -39,10 +39,10 @@ const schema = a.schema({
 });
 ```
 
-Authorization is asymmetric; a wrong choice throws a non-obvious TypeError at CDK assembly:
+Authorization is asymmetric; a wrong rule is a TypeScript error (`Property '...' does not exist`), which the deploy's type check reports:
 
-- `a.conversation()` MUST use `allow.owner()`; `allow.authenticated()`, `allow.guest()` and every other strategy throw. Chat MUST NOT use `a.generation()`.
-- `a.generation()` MUST use a non-owner rule (`allow.authenticated()`, `allow.guest()`, `allow.group()` or `allow.publicApiKey()`); `allow.owner()` throws.
+- `a.conversation()` MUST use `allow.owner()`; `allow.authenticated()`, `allow.guest()` and every other strategy do not type-check. Chat MUST NOT use `a.generation()`.
+- `a.generation()` MUST use a non-owner rule (`allow.authenticated()`, `allow.guest()`, `allow.group()` or `allow.publicApiKey()`); `allow.owner()` does not type-check.
 - Conversation history sent to Bedrock may contain PII: MUST NOT log full request/response payloads in production; KMS-encrypt CloudWatch Logs and set retention.
 
 **React UI** (`npm install @aws-amplify/ui-react-ai`):
@@ -76,4 +76,4 @@ useEffect(() => {                                // streaming; React MUST clean 
 }, [conversation]);
 ```
 
-Pre-built AI UI exists for React and React Native only; Flutter, Swift and Android call the routes through the GraphQL clients ([Mobile client](gen2-data-client.md#mobile-client)).
+Pre-built AI UI (`AIConversation`) exists for web React only; React Native uses the data client (`client.conversations`, `client.generations`), and Flutter, Swift and Android call the routes through the GraphQL clients ([Mobile client](gen2-data-client.md#mobile-client)).

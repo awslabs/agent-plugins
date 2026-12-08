@@ -2,18 +2,25 @@
 
 `a.query()` / `a.mutation()` with `.handler(a.handler.function(fn))` for custom logic through AppSync; API Gateway + Lambda in `backend.createStack()` for REST endpoints, webhooks or third parties needing a fixed URL. Common mistake: manual table grants on a `.handler()` function. `defineFunction` itself: `gen2-functions.md`.
 
+## Contents
+
+- [Custom queries and mutations](#custom-queries-and-mutations)
+- [REST and HTTP APIs](#rest-and-http-apis)
+
 ## Custom queries and mutations
 
 `a.query()` / `a.mutation()` with `.handler()` add custom logic through AppSync, no API Gateway: preferred for most custom logic (type-safe, schema-based). Use API Gateway + Lambda for REST endpoints, webhooks or third parties needing a fixed URL.
 
 ```typescript
 // amplify/data/resource.ts
+import { a } from '@aws-amplify/backend';
 import { summarizeHandler } from '../functions/summarize/resource';
+import { processOrderHandler } from '../functions/process-order/resource';
 const schema = a.schema({
   summarize: a.query()
     .arguments({ text: a.string().required() })
     .returns(a.string())
-    .handler(a.handler.function(summarizeHandler)) // or the name string, which MUST match defineFunction's name
+    .handler(a.handler.function(summarizeHandler)) // or a string: a key of defineData({ functions }), or an existing Lambda's deployed name
     .authorization(allow => [allow.authenticated()]),
   processOrder: a.mutation()
     .arguments({ orderId: a.string().required() })
@@ -36,6 +43,9 @@ Require sign-in on every route (a Cognito user pool authorizer), throttle the st
 
 ```typescript
 // amplify/backend.ts
+import { defineBackend } from '@aws-amplify/backend';
+import { auth } from './auth/resource';
+import { myFunc } from './functions/my-func/resource';
 import * as apigateway from 'aws-cdk-lib/aws-apigateway';
 import * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';

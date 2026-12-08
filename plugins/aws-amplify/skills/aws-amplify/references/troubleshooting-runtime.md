@@ -1,6 +1,6 @@
 # Runtime Errors, Timeouts and Blocked Requests
 
-A deployed app that answers 500s or shows its own error page, a request cut off at a time limit (a function at 60 seconds gets a `502`, Next.js middleware at about 10 seconds a `500` with an empty body), or a request the managed firewall blocked with a 403: which logs to read, the common causes and their fixes, and the platform's limits.
+A deployed app that answers 500s or shows its own error page, a request cut off at a time limit (a response with no headers by about 25 seconds gets a `504`, Next.js middleware at about 10 seconds a `500` with an empty body), or a request the managed firewall blocked with a 403: which logs to read, the common causes and their fixes, and the platform's limits.
 
 ## Runtime Errors
 
@@ -60,7 +60,7 @@ A plain-text 403 at access control sign-in that starts `Sign-in failed. This app
 
 ## Timeout Issues
 
-A request that runs past the function timeout (60 seconds) gets a `502` at about 60 seconds, although its HTML page is titled "504 Gateway Timeout"; the page shows a Request ID. The access log's web line shows `status_code` `502` and `time_taken_ms` about 60,000, and the runtime log gets no timeout line. The server code is not stopped at the cutoff: it keeps running and finishes after the client got the `502`, so its writes and other side effects still happen. Make work that can take that long asynchronous: start it, answer at once, and let the client check for the result. The page's Request ID is the runtime log's `requestId`, so `--filter '{ $.requestId = "<Request ID>" }'` finds that request's runtime lines. Next.js middleware is stopped at about 10 seconds instead: the request gets a `500` with an empty body, and the runtime log gets no line, so the evidence is the access log's web line (`status_code` `500`, `time_taken_ms` about 10,000). A middleware that awaits a slow outbound call hits that limit, so bound each such call with a timeout and a fallback, or make the call outside middleware. Separately, a request body over 6 MB gets an empty HTTP 400, while a response is streamed and has no 6 MB cap; the managed firewall does not block a request for its body size ([firewall.md](firewall.md#request-bodies)). See [Deployment Limits](#deployment-limits). The first request to a server-rendered route after a deploy or a quiet spell is slower while the function starts; no setting keeps one warm. Nothing invokes the app on a schedule: there is no cron or scheduled trigger, so a timer or background loop in server code runs only while an instance is up, and the instance stops after a quiet spell. Run scheduled work from outside the app, calling one of its routes.
+A request whose response sends no headers within about 25 seconds is cut off: the client gets a `504`. The access log's web line shows a `time_taken_ms` of 25,000 or more, and the runtime log gets no timeout line. The server code is not stopped at the cutoff: it keeps running and finishes after the client got the error, so its writes and other side effects still happen. Make work that can take that long asynchronous: start it, answer at once, and let the client check for the result. Next.js middleware is stopped at about 10 seconds instead: the request gets a `500` with an empty body, and the runtime log gets no line, so the evidence is the access log's web line (`status_code` `500`, `time_taken_ms` about 10,000). A middleware that awaits a slow outbound call hits that limit, so bound each such call with a timeout and a fallback, or make the call outside middleware. Separately, a request body over 6 MB gets an empty HTTP 400, while a response is streamed and has no 6 MB cap; the managed firewall does not block a request for its body size ([firewall.md](firewall.md#request-bodies)). See [Deployment Limits](#deployment-limits). The first request to a server-rendered route after a deploy or a quiet spell is slower while the function starts; no setting keeps one warm. Nothing invokes the app on a schedule: there is no cron or scheduled trigger, so a timer or background loop in server code runs only while an instance is up, and the instance stops after a quiet spell. Run scheduled work from outside the app, calling one of its routes.
 
 A WebSocket handshake (`Upgrade: websocket`) gets `400` `WebSockets are not supported on Amplify Hosting.`: server code can't hold a connection open, so a WebSocket server (Socket.IO's too) can't run on Gen 3; poll for updates instead.
 
@@ -68,7 +68,7 @@ A WebSocket handshake (`Upgrade: websocket`) gets `400` `WebSockets are not supp
 
 | Limit | Value |
 |-------|-------|
-| Function timeout | 60 seconds (Next.js middleware: 10 seconds) |
+| Response time | Headers within about 25 seconds, or a `504`; Next.js middleware within about 10 seconds, or a `500` with an empty body |
 | Request body size | 6 MB |
 | Response body size | No 6 MB cap: the response is streamed |
 | Build time | 60 minutes on most accounts; some accounts, new ones among them, get 15 or 30 minutes |

@@ -4,7 +4,7 @@
 
 Geo, PubSub and Face Liveness all need explicit IAM policies; Amplify grants nothing for them automatically.
 
-**Custom stacks.** `backend.createStack('Name')` holds any CDK construct and can reach Amplify resources (`backend.auth.resources.userPool`). Names MUST be unique across the backend (a duplicate fails deployment or silently overwrites): `'EmailStack'`, `'AnalyticsStack'`.
+**Custom stacks.** `backend.createStack('Name')` holds any CDK construct and can reach Amplify resources (`backend.auth.resources.userPool`). Names MUST be unique and MUST NOT be a name a resource group already uses (`auth`, `data`, `storage`, `function`): either throws at synth (`Custom stack named ... has already been created`). Use names such as `'EmailStack'`, `'AnalyticsStack'`.
 
 ```typescript
 import * as sns from 'aws-cdk-lib/aws-sns';
@@ -17,7 +17,7 @@ const topic = new sns.Topic(customStack, 'NotificationTopic', {
 backend.addOutput({ custom: { analyticsTopicArn: topic.topicArn, apiEndpoint: 'https://api.example.com' } });
 ```
 
-`backend.addOutput()` writes into `amplify_outputs.json` under `custom` (Geo uses `geo`); the frontend reads it from the configuration after `Amplify.configure()`.
+`backend.addOutput()` writes into `amplify_outputs.json` under `custom` (Geo uses `geo`); the frontend reads `outputs.custom.<key>` from the imported `amplify_outputs.json` (`Amplify.getConfig()` does not carry `custom`).
 
 **Overrides** of the underlying L1 CloudFormation resources, where the high-level API lacks a property:
 
@@ -90,4 +90,4 @@ The IoT endpoint MUST be your region's `iot:Data-ATS` endpoint (`aws iot describ
 
 **Face Liveness** (Rekognition): grant `rekognition:StartFaceLivenessSession` (`resources: ['*']`: session ARNs exist only at runtime) on `authenticatedUserIamRole` the same way, and on `unauthenticatedUserIamRole` only if guests must use liveness. Create the session server-side (SDK or Lambda, which needs `rekognition:CreateFaceLivenessSession` and `GetFaceLivenessSessionResults`), pass its `sessionId`, and read the results there. React: `@aws-amplify/ui-react-liveness`, `<FaceLivenessDetector sessionId={sessionId} region="us-east-1" onAnalysisComplete={async () => {}} />`. Swift (iOS 15+): SPM `https://github.com/aws-amplify/amplify-ui-swift-liveness` and `NSCameraUsageDescription`. Android (API 24+, Compose): `implementation("com.amplifyframework.ui:liveness:1.+")`.
 
-**Circular dependencies** (storage triggers + auth groups + data models): deploy auth and data first and add storage triggers later; isolate triggers with `backend.createStack('storage-triggers')`; never combine `.handler()` with manual table grants. A storage trigger writing to a `defineData` table is a cycle `resourceGroupName` CANNOT fix: use a separate CDK table, decouple via EventBridge (trigger, EventBridge, Lambda, DynamoDB), or write the metadata client-side after upload.
+**Circular dependencies** (storage triggers + auth groups + data models): deploy auth and data first and add storage triggers later; isolate a trigger with its `defineFunction`'s `resourceGroupName` (`'storage'`, or a new name for a stack of its own), not `createStack`, which only makes an empty stack; never combine `.handler()` with manual table grants. A storage trigger writing to a `defineData` table is a cycle `resourceGroupName` CANNOT fix: use a separate CDK table, decouple via EventBridge (trigger, EventBridge, Lambda, DynamoDB), or write the metadata client-side after upload.

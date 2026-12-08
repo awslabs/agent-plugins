@@ -52,4 +52,5 @@ Errors: gather evidence before changing anything, and stop after two or three fa
 | `[]` though rows exist, `42501`, permission denied | `backend-troubleshooting-data.md` |
 | CORS, `INVALID_ORIGIN`, sign-in settings, local email, sign-in 429 | `backend-troubleshooting-auth.md` |
 | Deployed: signed calls refused, `THROTTLED`, `REQUEST_BLOCKED`, VPC; a cloud `db` command that can't log in (the relay refuses the sign-in, `AWS Sign-In refused the token request`, `Cannot connect to the database of <branch-arn>`, Docker not running) | `backend-troubleshooting-deployed.md` |
-| A deploy failed: `MIGRATION_FAILED` by message, `INTERNAL_SERVICE_ERROR`, `BINDING_RESOLUTION_FAILED`, no backend after `create`; refused before the upload (`every app needs a web frontend`, `backend.auth in amplify.jsonc is not valid`) | `backend-troubleshooting-deploy-failures.md` |
+| A deploy failed: `MIGRATION_FAILED` by message, `INTERNAL_SERVICE_ERROR`, `BINDING_RESOLUTION_FAILED`, no backend after `create` | `backend-troubleshooting-deploy-failures.md` |
+| A deploy failed with `CONFIG_RETRIEVAL_FAILED`, or was refused before the upload (`every app needs a web frontend`, `backend.auth in amplify.jsonc is not valid`, `INVALID_TEMPLATE`) | `backend-troubleshooting-deploy-config.md` |

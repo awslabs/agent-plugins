@@ -14,7 +14,7 @@ project-root/
   package.json
 ```
 
-- `amplify/` and `src/` MUST be siblings under the project root (different levels break sandbox detection). Monorepo exception: `amplify/` may sit in a `packages/` subdirectory if `amplify_outputs.json` is reachable from the frontend entry point.
+- `amplify/` MUST sit beside the `package.json` you run `npx ampx` from: the sandbox watches `./amplify` and names its stack from that `package.json`. The frontend (`src/`, another folder, or another package in a monorepo) only needs to reach `amplify_outputs.json`.
 - Every resource MUST be passed to `defineBackend()`; one left out never deploys.
 - `amplify_outputs.json` is generated, never committed: `npx ampx sandbox` (local), `npx ampx pipeline-deploy` (CI/CD build), `npx ampx generate outputs --app-id <backend-app-id> --branch <branch>` (other frontends in a monorepo). `.gitignore` MUST list `node_modules/`, `.env*`, `amplify_outputs.json`, `.amplify/`.
 
@@ -47,6 +47,7 @@ npx --yes create-expo-app@latest my-app && cd my-app                   # Expo
 npx --yes @react-native-community/cli init MyApp --pm npm && cd MyApp  # or bare CLI
 npm create amplify@latest -y
 npm install aws-amplify @aws-amplify/react-native @react-native-async-storage/async-storage @react-native-community/netinfo react-native-get-random-values
+npx expo prebuild                                                      # Expo: the native modules need it; Expo Go is not supported
 npx --yes pod-install                                                  # bare CLI, iOS only
 ```
 

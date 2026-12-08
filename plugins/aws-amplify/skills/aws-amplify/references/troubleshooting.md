@@ -13,6 +13,7 @@ Defaults and names that agents most often get wrong. Check these first when a co
 - `--app` names the app; `--name` names it only on `create`.
 - Agents/CI: pass `--timeout 10m` to `logs get --follow` and to every `--watch` (access control, network, `domain verify`); without it they stop early, and `--watch` then exits 10 while the change is still in progress, so poll `get`, not `enable` ([logs.md](logs.md), [agent-workflows.md](agent-workflows.md)). `deploy` has no `--timeout`.
 - `deploy` adds the `backend` if the app has none; a git deploy doesn't. No Docker (`container_runtime_not_found`): don't install it; offer the cloud `preview` backend.
+- `app list` and the Amplify Gen 3 console show only Gen 3 apps. Apps made in the previous Amplify console (Gen 1, Gen 2, Amplify Hosting) are not deleted: `aws amplify list-apps --region <region>` lists them, and the console's **Switch to previous console** opens them.
 
 ## Find the Fix by Symptom
 

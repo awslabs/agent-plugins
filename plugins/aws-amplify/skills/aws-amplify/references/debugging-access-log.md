@@ -28,7 +28,7 @@ aws amplifygen3 logs get --log-type access -e production --since 1h \
 | `request_id` | The response's `x-amz-cf-id` |
 | also | `event_timestamp` (epoch ms), `protocol`, `edge_location` |
 
-So slow middleware that lets a request through is not in these times: a page the client waited seconds for can log a few milliseconds. A request the platform cuts off at its time limit still has a web line: Next.js middleware at about 10 seconds, with a `500` and an empty body, and a function at about 60 seconds, with a `502` whose page says "504 Gateway Timeout".
+So slow middleware that lets a request through is not in these times: a page the client waited seconds for can log a few milliseconds. A request the platform cuts off at its time limit still has a web line: Next.js middleware at about 10 seconds, with a `500` and an empty body, and a response with no headers by about 25 seconds, with a `time_taken_ms` of 25,000 or more.
 
 A middleware that awaits a slow outbound call hits that limit: bound the call or move it out of middleware, rather than drop the dependency ([Timeout Issues](troubleshooting-runtime.md#timeout-issues)).
 
@@ -54,7 +54,7 @@ Sampled at the environment's access rate, except the rate-limited auth routes, k
 | `method`, `path`, `query_string`, `status_code` | The call (`/rest/<table>`, `/auth/sign-in/email`) and the response's status, a number. `query_string` is as sent (cut at 2,048 bytes), but a `token`, `code`, `otp`, `state` or `hash` value reads `***` |
 | `error_reason` | Why a call failed. A 4xx the backend answered: a Postgres or PostgREST code (`42501`, `PGRST205`), an auth code (`EMAIL_NOT_VERIFIED`) or `WRITE_CONFLICT` (below). A refused credential: `invalid_token` (a key or JWT the backend refuses, an expired JWT included), `malformed` (a bearer that is not a token), `expired` (a publishable key past its expiry; an expired AWS credential reads `invalid_token`). A rate-limited auth route's 429: `RATE_LIMITED`. A platform throttle's 429 or a 5xx: `throttled`, `unavailable` or `internal_server_error` (also the app's own SQL aborting, below); the backend instance's own 429 has none. An RLS `USING` that hides rows is no error (fewer rows) |
 | `auth_method` | `apikey` (the publishable key), `bearer` (a user's JWT), `sigv4` or `signin_token` (an AWS caller), `anonymous` (no credential; a call with no publishable key reads `apikey`, a 401 `invalid_token`, or `bearer` with a JWT alone) |
-| `auth_api_key_id` | The id `backend publishable-key list` shows for a revoked key a refused call sent; absent for a missing, malformed or other branch's key |
+| `auth_api_key_id` | The id `backend publishable-key list` shows for the publishable key the call sent: on an accepted `apikey` or `bearer` call, and on a call refused for a revoked key. Absent for a SigV4 or Sign-In caller, a bearer sent with no key, and a missing, malformed or other branch's key |
 | `auth_role` | `anon` with the publishable key alone, `authenticated` with a user's JWT, `service_role` for a SigV4 caller |
 | `auth_result` | `success` when the credential was accepted, a `/rest` 4xx included; `failure` on every 401 (an `anon` `42501` included), every 429 and a 4xx of an `auth_event` call; `unknown` on a 5xx the backend answered (one the platform answered has none) |
 | `auth_event` | The `/auth` call: `sign_up`, `sign_in`, `sign_out`, `token_refresh`, `password_reset`, `magic_link` or `oauth_callback` |

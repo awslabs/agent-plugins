@@ -54,14 +54,14 @@ Post: a.model({
 - Guest access is on by default: the identity pool `defineAuth` creates allows unauthenticated identities, with no opt-in. Say so when answering a guest-access question. Turning it off (`allowUnauthenticatedIdentities = false`): [gen2-auth-backend.md](gen2-auth-backend.md).
 - Rules combine and the MOST PERMISSIVE wins; there are no deny rules. Order from most restrictive: `[allow.owner(), allow.authenticated().to(['read', 'create'])]`.
 - Multi-owner: `allow.ownersDefinedIn('editors')` with an explicit `editors: a.string().array()`. Dynamic groups: `allow.groupsDefinedIn('teamGroups')` adds `teamGroups` as a string array; declare it, if at all, as `a.string().array()` (another type fails with "Implicit field teamGroups conflicts with the explicit field definition."). The typed client takes it: `client.models.Project.update({ id, teamGroups: ['Admins'] })`.
-- An owner-only field MUST NOT be `.required()` (others cannot supply it on create).
+- A field whose read rules are narrower than its model's (such as owner-only) MUST NOT be `.required()`: with subscriptions on (the default) the deploy fails with "When using field-level authorization rules you need to add rules to all of the model's required fields with at least read permissions."
 
 ## Authorization modes
 
 `defaultAuthorizationMode` is the mode a client call uses when it passes no `authMode`, and a call whose mode no rule on the model allows is rejected. Set it to the mode the rules use: `userPool` for `owner()`/`authenticated()`/`group()`; `apiKey` for `publicApiKey()`; `identityPool` for `guest()` (`'iam'` is a deprecated name for it). Pass `{ authMode: '...' }` on calls that need another mode. Owner models therefore take a `userPool` default, not `apiKey`. The new default also applies to the existing calls that pass no `authMode`: after a switch to `userPool`, a call to a model that only `publicApiKey()` allows needs `{ authMode: 'apiKey' }`, or it is rejected. Add it to those calls, or, when the user owns that code, tell them which calls need it.
 
 ```typescript
-authorizationModes: { defaultAuthorizationMode: 'userPool' }   // signed-in users: the recommended start (the starter ships the apiKey line)
+authorizationModes: { defaultAuthorizationMode: 'userPool' }   // signed-in users: the recommended start (the quickstart templates ship the apiKey line, `npm create amplify` the identityPool one)
 authorizationModes: { defaultAuthorizationMode: 'apiKey', apiKeyAuthorizationMode: { expiresInDays: 30 } } // opt-in, public: the key is in the browser bundle, so any visitor can use it
 // also lambdaAuthorizationMode: { function: myAuthFn }; guest access: defaultAuthorizationMode: 'identityPool'
 ```
