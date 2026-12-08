@@ -25,7 +25,7 @@ Sources:
 11. [CREATE DOMAIN → Preserved](#create-domain--preserved)
 12. [GENERATED ALWAYS AS STORED → Preserved](#generated-always-as-stored--preserved)
 13. [WITH (storage parameters) → Removed](#with-storage-parameters--removed)
-14. [CREATE FUNCTION → LANGUAGE sql Only](#create-function--language-sql-only)
+14. [CREATE FUNCTION and CREATE PROCEDURE](#create-function-and-create-procedure)
 15. [Conversion Checklist](#conversion-checklist)
 
 ---
@@ -387,10 +387,10 @@ CREATE TABLE hot_data (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), data jsonb
 
 ---
 
-## CREATE FUNCTION → LANGUAGE sql Only
+## CREATE FUNCTION and CREATE PROCEDURE
 
-DSQL supports SQL-language functions. `LANGUAGE plpgsql` and other procedural languages are
-rejected, as is `CREATE PROCEDURE`.
+DSQL supports SQL-language functions, PL/pgSQL functions and procedures, `CALL`, and `DO`. For
+PL/pgSQL, see [plpgsql.md](../plpgsql.md). Other procedural languages are rejected.
 
 ```sql
 -- DSQL: supported — all three body forms
@@ -404,11 +404,9 @@ CREATE FUNCTION employees_in_dept(dept_id integer) RETURNS TABLE (id integer, na
     SELECT id, name FROM employees WHERE department_id = dept_id;
   END;
 
--- DSQL: rejected — move the logic to the application layer
-CREATE FUNCTION bump() RETURNS trigger AS $$ BEGIN RETURN NEW; END; $$ LANGUAGE plpgsql;
--- ERROR: 0A000: CREATE FUNCTION with language plpgsql not supported
-CREATE PROCEDURE do_work() LANGUAGE sql AS $$ SELECT 1; $$;
--- ERROR: PROCEDURE is not supported
+-- DSQL: supported
+CREATE FUNCTION bump() RETURNS integer AS $$ BEGIN RETURN 1; END; $$ LANGUAGE plpgsql;
+CREATE PROCEDURE do_work() LANGUAGE plpgsql AS $$ BEGIN PERFORM 1; END; $$;
 ```
 
 `dsql_lint` cannot parse `BEGIN ATOMIC` bodies — it returns `parse_error` and a `fixed_sql` split at
@@ -428,6 +426,7 @@ Mark functions used in index expressions IMMUTABLE — see
 - [ ] Find all `PARTITION BY` → remove (DSQL handles distribution)
 - [ ] Find all `INHERITS` → merge columns into child tables
 - [ ] Find all `CREATE EXTENSION` → remove and use alternatives
+- [ ] Keep `LANGUAGE plpgsql` functions, procedures, and `DO` blocks; check them against [plpgsql.md](../plpgsql.md)
 - [ ] Find all `UNLOGGED` → remove keyword
 - [ ] Find all `WITH (fillfactor=...)` → remove storage parameters
 - [ ] Find all `CREATE FUNCTION` → keep SQL-language bodies (`AS`, `RETURN`, `BEGIN ATOMIC`), else move to application layer
