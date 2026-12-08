@@ -83,16 +83,6 @@ INTERFACE_METADATA = {
             "Generate CDK to deploy this app on AWS.",
         ],
     },
-    "migration-to-aws": {
-        "displayName": "Migration to AWS",
-        "shortDescription": "Discover GCP workloads and plan a migration path to AWS.",
-        "longDescription": "Migration guidance for discovering GCP infrastructure, comparing AWS services and pricing, and planning an execution path.",
-        "defaultPrompt": [
-            "Assess this GCP repo for migration to AWS.",
-            "Compare AWS pricing for this workload.",
-            "Draft a migration execution plan to AWS.",
-        ],
-    },
     "sagemaker-ai": {
         "displayName": "SageMaker AI",
         "shortDescription": "Build, tune, evaluate, and deploy AI workloads on SageMaker AI.",
