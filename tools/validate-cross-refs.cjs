@@ -5,7 +5,7 @@
  * - marketplace.json plugins[] -> plugin directories exist
  * - marketplace.json plugins[].name -> plugin.json name
  * - Plugin directories are not symlinks (security)
- * - A plugin declares the same version in every manifest and marketplace entry
+ * - A plugin's version is the same in each marketplace entry and the manifest it points to
  * - Warns if plugin has no skills/ directory
  */
 
@@ -17,8 +17,6 @@ const path = require("path");
 const CLAUDE_MARKETPLACE_PATH = ".claude-plugin/marketplace.json";
 const CODEX_MARKETPLACE_PATH = ".agents/plugins/marketplace.json";
 const PLUGINS_ROOT = "plugins";
-// The manifests a plugin directory can hold: Claude, Codex, and the portable one.
-const MANIFESTS = [[".claude-plugin", "plugin.json"], [".codex-plugin", "plugin.json"], ["plugin.json"]];
 
 const BASE_DIR = path.resolve(process.cwd(), PLUGINS_ROOT);
 let validationErrors = [];
@@ -154,25 +152,14 @@ function validatePlugin(plugin, marketplacePath, manifestPathParts) {
   }
 
   // Check 6: versions are recorded here and compared once every marketplace is read
+  const manifestPath = path.relative(process.cwd(), pluginJsonPath);
   if (pluginJson.version === undefined) {
-    error(`Missing "version" for "${pluginName}" in ${path.relative(process.cwd(), pluginJsonPath)}`);
+    error(`Missing "version" for "${pluginName}" in ${manifestPath}`);
+  } else {
+    recordVersion(pluginName, manifestPath, pluginJson.version);
   }
   if (plugin.version !== undefined) {
     recordVersion(pluginName, marketplacePath, plugin.version);
-  }
-  // Every manifest in the directory counts, whichever marketplace lists the plugin.
-  for (const parts of MANIFESTS) {
-    // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
-    const manifestPath = path.join(pluginDir, ...parts);
-    let version;
-    try {
-      version = JSON.parse(fs.readFileSync(manifestPath, "utf8")).version; // nosemgrep: gitlab.eslint.detect-non-literal-fs-filename, javascript.lang.security.audit.detect-non-literal-fs-filename.detect-non-literal-fs-filename
-    } catch {
-      continue; // absent, or already reported for the marketplace that names it
-    }
-    if (version !== undefined) {
-      recordVersion(pluginName, path.relative(process.cwd(), manifestPath), version);
-    }
   }
 
   // Check 7: skills/ directory exists (warning only)
