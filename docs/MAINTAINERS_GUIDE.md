@@ -123,6 +123,7 @@ All workflows are in [`.github/workflows/`](../.github/workflows/):
 | `dependency-review.yml`  | PR                         | Dependency vulnerability review                                                                           |
 | `scorecard-analysis.yml` | Push to main, schedule     | OpenSSF Scorecard                                                                                         |
 | `stale.yml`              | Daily cron                 | Stale PR/issue management                                                                                 |
+| `upgrade-main.yml`       | Daily cron                 | Pull request with `mise.toml` tool upgrades ([setup](./ADMINISTRATORS_GUIDE.md#dependency-upgrades))      |
 
 ## Release Process
 

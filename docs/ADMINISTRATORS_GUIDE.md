@@ -615,3 +615,25 @@ In **Settings > Secrets and variables > Actions > Variables**:
 | "Could not find project"                                  | Wrong project name or region | Check `CODEBUILD_PROJECT_NAME` and `AWS_REGION` variables                                                      |
 | Build hangs waiting for approval                          | No reviewer configured       | Add a required reviewer in the `codebuild` environment settings                                                |
 | "Access denied" on StartBuild                             | IAM policy too restrictive   | Ensure the role has `codebuild:StartBuild` and `codebuild:BatchGetBuilds` on the correct project ARN           |
+
+## Dependency Upgrades
+
+The [upgrade-main](./../.github/workflows/upgrade-main.yml) workflow runs `mise upgrade --bump` every night. When a tool version in `mise.toml` changes, it opens a pull request from the `github-actions/upgrade-main` branch.
+
+Opening the pull request needs a token that is allowed to do so. Set up one of the two options below. When both are set up, the secret is used. Until one is set up, every run fails in the `Create Pull Request` step, after it has pushed or updated the `github-actions/upgrade-main` branch.
+
+**Option 1: `UPGRADE_MAIN_TOKEN` secret.** Create a token for a machine account with write access to this repository (a fine-grained token needs Contents and Pull requests, read and write) and store it:
+
+```bash
+gh secret set UPGRADE_MAIN_TOKEN --repo awslabs/agent-plugins
+```
+
+Checks on the pull request start on their own. The token has to be replaced before it expires. The `Require Contributor Statement` check fails on these pull requests unless the token belongs to `awslabs-mcp`, which that check exempts.
+
+**Option 2: built-in token.** Enable **Settings > Actions > General > Workflow permissions > Allow GitHub Actions to create and approve pull requests**. There is no secret to manage. The pull request is opened by `github-actions[bot]`, and its checks wait until a maintainer selects **Approve workflows to run**. The same setting lets every workflow in the repository approve pull requests.
+
+To try the setup without waiting for the night:
+
+```bash
+gh workflow run upgrade-main.yml --repo awslabs/agent-plugins
+```
