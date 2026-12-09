@@ -157,6 +157,13 @@ The `Require plugin version bump` check verifies step 1 and that the generated f
 
 Default to **dev sizing** unless user says "production".
 
+## DSQL Skill: Update the Agent Toolkit Too
+
+Every change to `plugins/databases-on-aws/skills/dsql/` MUST also be made to the `aurora-dsql`
+skill in the [Agent Toolkit for AWS](https://github.com/aws/agent-toolkit-for-aws)
+(`skills/specialized-skills/database-skills/aurora-dsql/`). Ask an AWS MCP Server maintainer or a
+DSQL maintainer for the toolkit's skill update guide, and follow it.
+
 ## Development commands (mise)
 
 The project uses [mise](https://mise.jdx.dev) for tool versions and tasks. Ensure mise is installed, then from the repo root:
