@@ -59,7 +59,7 @@ The sites Amplify hosts for an environment need no entry at all: its `Visit:` UR
 
 ## 4. The backend URL and key in browser code
 
-`local run` and every deployment of an app with a backend set `AMPLIFY_BACKEND_URL` and `AMPLIFY_BACKEND_PUBLISHABLE_KEY` for the build and the dev server, without a public prefix. A browser bundle only gets them through the framework config. Both are safe in browser code; never inline anything that grants `service_role`.
+`local run` and every deployment of an app with a backend set `AMPLIFY_BACKEND_URL` and `AMPLIFY_BACKEND_PUBLISHABLE_KEY` for the build and the dev server, without a public prefix. A `deploy --prebuilt` upload runs no build, so when browser code calls the backend, export both before building it locally ([prebuilt deploys](deployment-prebuilt.md)). A browser bundle only gets them through the framework config. Both are safe in browser code; never inline anything that grants `service_role`.
 
 Vite, `vite.config.ts`:
 

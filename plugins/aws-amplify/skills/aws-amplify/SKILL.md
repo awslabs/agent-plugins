@@ -71,7 +71,7 @@ Log fields, sampling; metrics|`logs.md`; `metrics.md`
 Setup, CLI, credentials, `create`, adapters|`getting-started.md`
 Apps, `amplify.jsonc`; routes, SPA; git|`core-app.md`; `core-routes.md`; `core-git.md`
 Environments, branch tracking, skew; env vars, secrets; URLs, domains|`core-env.md`; `core-var.md`; `domains.md`
-Deploy; promote, rollback; prebuilt, CI/CD|`deployment-deploy.md`; `deployment-rollback.md`; `deployment-ci-cd.md`
+Deploy, promote, rollback, prebuilt, CI/CD: `deployment-<name>.md`|deploy, rollback (promote too), prebuilt, ci-cd
 Canary or linear rollout|`gradual-deployment.md`
 ISR cache, tags|`isr-cache.md`
 Build/runtime errors, limits, pushes/PRs not deploying, defaults, reporting an issue|`troubleshooting.md`
