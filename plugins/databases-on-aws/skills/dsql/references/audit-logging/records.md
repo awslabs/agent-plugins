@@ -30,7 +30,7 @@ Common questions. `F` projects the fields to report. Add `statement_text` only w
 question needs it:
 
 ```bash
-F='{t: (.event_timestamp / 1000 | floor | todate), iam_arn, session_user, session_id, transaction_id, class, command, object_name}'
+F='{t: (.event_timestamp / 1000 | floor | todate), iam_arn, session_user, client_application, session_id, transaction_id, class, command, object_name}'
 # Schema and permission changes
 jq -c 'select(.class == "DDL" or .class == "ROLE") | '"$F" records.jsonl
 # Who dropped a table

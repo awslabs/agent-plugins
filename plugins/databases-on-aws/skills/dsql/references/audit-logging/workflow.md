@@ -67,8 +67,9 @@ For details these files don't cover, query `awsknowledge` or see
    than the current one, it's a reduction: follow the [Safety Rules](#safety-rules).
 6. **Verify.** Open a new connection, run `SHOW dsql_audit.log;`, then confirm that objects
    arrive in the bucket. See [records.md](records.md).
-7. **Monitor.** Recommend the alarm and the delivery deletion alert in
-   [troubleshooting.md](troubleshooting.md#monitoring), for the cluster in every Region.
+7. **Monitor.** Recommend the alarm, the delivery deletion alert, and, with a customer
+   managed key, the key-policy alert in [troubleshooting.md](troubleshooting.md#monitoring),
+   for the cluster in every Region.
 
 ---
 
