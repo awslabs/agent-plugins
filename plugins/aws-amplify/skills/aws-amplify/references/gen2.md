@@ -34,9 +34,9 @@ By platform: Flutter, Swift and Android in `gen2-scaffolding.md`, `gen2-frontend
 **Defaults** when the user does not specify:
 
 - Web: React (Vite); you SHOULD say why. Mobile: you MUST ask (Flutter, Swift, Android, React Native); there is no mobile default. "Build an app" with neither: you MUST ask first; the choice affects every later step. Backend-only request: skip frontend integration.
-- npm unless yarn/pnpm is named. TypeScript: backends are TypeScript-only; frontends follow the project's language. Next.js: App Router unless Pages Router is named. React Native: ask Expo or bare CLI.
+- npm unless yarn/pnpm is named. TypeScript: write backends in TypeScript (recommended; `ampx` also loads `amplify/backend.js`); frontends follow the project's language. Next.js: App Router unless Pages Router is named. React Native: ask Expo or bare CLI.
 - Auth: you MUST ask which login method (email/password, social, SAML, passwordless, ...) and MUST NOT assume one.
-- Data authorization: prefer signed-in access. With auth, private models use `allow.owner()` (or `allow.authenticated()` for data every signed-in user reads) with `defaultAuthorizationMode: 'userPool'`; `allow.publicApiKey()`, the starter's default, is only for data meant to be public, so add auth before the app stores a user's data. To add a model to an existing app, put it beside the existing models in the same `a.schema({...})` and keep `apiKeyAuthorizationMode` while any model uses `allow.publicApiKey()`. Existing public models keep theirs, and their calls that pass no `authMode` then need `{ authMode: 'apiKey' }` ([gen2-data-schema.md](gen2-data-schema.md#authorization-modes)).
+- Data authorization: prefer signed-in access. With auth, private models use `allow.owner()` (or `allow.authenticated()` for data every signed-in user reads) with `defaultAuthorizationMode: 'userPool'`; `allow.publicApiKey()` (the quickstart templates' default; `npm create amplify` ships `allow.guest()` with `identityPool`) is only for data meant to be public, so add auth before the app stores a user's data. To add a model to an existing app, put it beside the existing models in the same `a.schema({...})` and keep `apiKeyAuthorizationMode` while any model uses `allow.publicApiKey()`. Existing public models keep theirs, and their calls that pass no `authMode` then need `{ authMode: 'apiKey' }`, or `{ authMode: 'identityPool' }` for `allow.guest()` ([gen2-data-schema.md](gen2-data-schema.md#authorization-modes)).
 
 ## Pitfalls
 
@@ -58,4 +58,4 @@ An app can keep its Gen 2 backend and host its frontend on Gen 3 ([User Guide](h
 
 ## Links
 
-https://docs.amplify.aws/ai/llms.txt (docs for LLMs); https://ui.docs.amplify.aws/ (UI). Gen 2 docs: `https://docs.amplify.aws/<react|nextjs|vue|angular|react-native|flutter|swift|android>/` (`build-a-backend/`, `ai/`, `deploy-and-host/`, `reference/cli-commands/`).
+https://docs.amplify.aws/ai/llms.txt (docs for LLMs); https://ui.docs.amplify.aws/ (UI). Gen 2 docs: `https://docs.amplify.aws/<react|nextjs|vue|angular|react-native|flutter|swift|android>/` (`build-a-backend/`, `deploy-and-host/`, `reference/cli-commands/`; `ai/` only for the web platforms and React Native).

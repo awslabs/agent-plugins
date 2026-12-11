@@ -1,6 +1,6 @@
 {
   "name": "aws-amplify",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Deploy and host websites and web apps on AWS with AWS Amplify Gen 3: environments, Git and pull request deploys, custom domains, logs, and a managed Postgres backend with sign-in and row level security. Also covers existing Amplify Gen 2 projects.",
   "author": {
     "name": "Amazon Web Services",

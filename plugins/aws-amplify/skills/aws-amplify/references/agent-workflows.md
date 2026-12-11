@@ -138,6 +138,7 @@ Before you tell the user the app is ready, check what they will see on the deplo
 - Text that states a fact matches the data behind it: advertised hours, prices, dates and counts agree with the slots, rows or settings the app actually uses.
 - Every link and button on the deployed URL leads somewhere that works; open each one, not just the home page. An API or `curl` check does not show the page: load each page you changed in a headless browser yourself, use its controls and look at the result, signed in and signed out. With none installed, ask the user once to agree to the download, then `npx -y playwright install chromium`. If you could not run one, say you did not see the page.
 - Tell the user about any mismatch you could not fix, rather than leaving it for them or their customers to find.
+- Name the app's Region and give the `Monitor:` link `deploy` printed: the console lists only the apps of the Region in its address.
 - Right after an environment's first deploy, an intermittent error for up to a minute is the new URL reaching every edge location, not a broken deploy: check again a minute later.
 
 ## More Agent Guidance

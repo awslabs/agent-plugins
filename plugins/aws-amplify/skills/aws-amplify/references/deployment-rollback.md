@@ -57,7 +57,7 @@ The environment domain may keep serving the previous content after the pointer m
 
 When someone reports a bug from a deployment link, find which deployment it is (`deployment list` shows each one's URL), check whether the live one has the bug, and tell them that the link they used keeps serving that old build. Send people the environment's URL, which always serves the live deployment, not a deployment's own URL. Then offer the steps below for the old link.
 
-A rollback moves only the environment's URL. The broken deployment keeps serving at its own URL (`Deployment URL` in `aws amplifygen3 deployment get --id <id> -e <env>`) until it ages out ([core-app.md](core-app.md#deployments)), with the variables it was deployed with and the backend branch the environment uses. To stop people reaching it:
+A rollback moves only the environment's URL. The broken deployment keeps serving at its own URL (`Deployment URL` in `aws amplifygen3 deployment get --id <id> -e <env>`) until it ages out ([core-app.md](core-app.md#deployments)), with the variables and role permissions mode it was deployed with and the backend branch the environment uses. To stop people reaching it:
 
 - `aws amplifygen3 deployment disable --id <id> -e <env>` removes the branch and pull-request preview URLs that point at it; its own URL keeps serving. `-e` defaults to `preview`, so pass the deployment's environment.
 - `aws amplifygen3 access-control enable --scope non-active -e <env>` puts every non-active deployment URL behind sign-in, and the live one stays public. It needs the app's identity provider first ([access-control.md](access-control.md#scope)).

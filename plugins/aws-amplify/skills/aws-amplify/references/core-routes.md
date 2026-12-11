@@ -33,6 +33,8 @@ To redirect a whole domain (apex to `www`), use a domain redirect ([domains.md](
 
 On the app's `amplify.app` hosts the CDN adds `Strict-Transport-Security: max-age=47304000` and `X-Content-Type-Options: nosniff` to a response that has none (a value the app sets wins), and removes `X-Powered-By` and `Server`. It adds no `Content-Security-Policy` or `X-Frame-Options`: set those in the framework.
 
+The CDN does not compress responses: a file or cached page comes without `Content-Encoding` whatever `Accept-Encoding` asks for, and no `amplify.jsonc` setting or CLI flag turns compression on.
+
 ## Custom Domains
 
 Every app is served on a default `<app-name>.amplify.app` domain. A custom domain maps a name you own onto one environment and follows that environment's leader, so promotions and rollbacks update it automatically. A custom domain serves the site only: the app's backend stays on its own host, at `AMPLIFY_BACKEND_URL` ([backend-endpoint.md](backend-endpoint.md#calling-a-deployed-backend)).

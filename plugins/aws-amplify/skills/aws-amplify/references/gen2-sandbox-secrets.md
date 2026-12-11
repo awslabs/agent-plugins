@@ -1,6 +1,6 @@
 # Gen 2: Sandbox and Secrets
 
-`npx ampx sandbox --once` deploys the per-developer cloud sandbox and writes `amplify_outputs.json`; `npx ampx sandbox secret set MY_API_KEY` prompts for the value in a terminal and otherwise reads it from stdin. Common mistakes: no `--once` in agent/CI (hangs); `npm run dev` before `amplify_outputs.json` exists; hardcoded or echoed secrets; sandbox secrets expected in hosted branches.
+`npx ampx sandbox --once` deploys the per-developer cloud sandbox and writes `amplify_outputs.json`; `npx ampx sandbox secret set MY_API_KEY` prompts for the value in a terminal and otherwise reads it from stdin. Common mistakes: no `--once` in agent/CI (hangs); `sandbox delete` without `--yes` (prompts and hangs); `npm run dev` before `amplify_outputs.json` exists; hardcoded or echoed secrets; sandbox secrets expected in hosted branches.
 
 ## Sandbox
 
@@ -10,14 +10,14 @@
 npx ampx sandbox                                 # watch mode (terminal 1); npm run dev in terminal 2
 AWS_REGION=us-east-1 npx ampx sandbox --once     # deploy once and exit
 npx ampx sandbox --once --outputs-format dart --outputs-out-dir lib   # Flutter
-npx ampx sandbox delete                          # tear down
+npx ampx sandbox delete --yes                    # tear down, after the user's yes; without --yes it prompts and hangs in agent/CI shells
 ```
 
 - You MUST use `--once` in agent, CI and other non-interactive shells; the watcher never exits.
 - You MUST run the sandbox, and wait for `amplify_outputs.json`, before the first `npm run dev`; otherwise the outputs import resolves to nothing and the app does not compile.
 - First run in a new account/region: the sandbox stops without deploying and opens (or prints) an Amplify console bootstrap URL; bootstrap the region there with a principal allowed to create the CDK bootstrap stack (if the current role can't, ask the user to), then run `npx ampx sandbox --once` again.
 - `[InvalidCredentialError] Failed to load default AWS region` is a missing region, not credentials: `export AWS_REGION=us-east-1`.
-- Each sandbox creates an AppSync API, which counts against the account's AppSync API quota in that Region (`aws service-quotas list-service-quotas --service-code appsync` shows it); orphaned sandboxes cause `LimitExceededException`: delete unused APIs or raise the quota (Service Quotas).
+- Each sandbox with `defineData` creates an AppSync API, which counts against the account's AppSync API quota in that Region (`aws service-quotas list-service-quotas --service-code appsync` shows it); orphaned sandboxes cause `ApiLimitExceededException`: delete unused APIs or raise the quota (Service Quotas).
 
 ## Secrets and environment variables
 

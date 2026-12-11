@@ -26,7 +26,7 @@ DeploymentID lq30ykfxm1 created in Environment preview!
   ✓ Deployment succeeded! (1m 21s)
 ```
 
-As each step the service reports finishes, `deploy` prints the step's time (`Built`, `Migrations applied` with the count applied, or `No migrations to apply`, `Deployed`), and the last line gives the whole deployment's time. At a terminal, the `Queued...` and `In progress...` lines are a spinner naming the running step (`Building...`, `Applying migrations...`, `Deploying...`) with its clock; a pipe, CI or an agent shell gets the plain lines.
+As each step the service reports finishes, `deploy` prints the step's time (`Built`, `Migrations applied` with the count applied, or `No migrations to apply`, `Deployed`), and the last line gives the service's run time, not counting the upload, the queue or the URL check. At a terminal, the `Queued...` and `In progress...` lines are a spinner naming the running step (`Building...`, `Applying migrations...`, `Deploying...`) with its clock; a pipe, CI or an agent shell gets the plain lines.
 
 `deploy` waits for the deployment to finish (up to 30 minutes) and exits non-zero if it fails. Its own output is the check: run `deployment get` only after `deploy` stops waiting or fails. Pass `--no-wait` to exit once the deployment is created (it prints the `deployment get --id <id> --watch` command that waits for the result).
 

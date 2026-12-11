@@ -72,13 +72,13 @@ frontend:
       - node_modules/**/*
 ```
 
-- `baseDirectory` MUST match the framework: Vite (React/Vue) `dist`, CRA `build`, Next.js static export `out`, Next.js SSR `.next`, Angular `dist/<project-name>/browser`. A wrong value silently deploys a blank page.
+- `baseDirectory` MUST match the framework: Vite (React/Vue) `dist`, CRA `build`, Next.js 14+ `.next`, a static export with `output: 'export'` included (Amplify Hosting builds it on the `WEB_COMPUTE` platform, not from Next.js's `out` folder), Next.js 13 or earlier with `next export` `out`, Angular `dist/<project-name>/browser`. A wrong value silently deploys a blank page.
 - Amplify Hosting sets `$AWS_BRANCH` and `$AWS_APP_ID`; other CI (GitHub Actions, CodePipeline) MUST set them or equivalents.
-- Monorepo: `appRoot: packages/web` in `amplify.yml`, with NO leading slash. Only ONE app runs `pipeline-deploy`; the others run `npx ampx generate outputs --app-id <backend-app-id> --branch <branch>`. Run `npm ci` at the repo root, not inside `appRoot`.
+- Monorepo: `amplify.yml` lists each app under `applications:`, each with an `appRoot` (`appRoot: packages/web`, NO leading slash) equal to the app's `AMPLIFY_MONOREPO_APP_ROOT` environment variable; the console sets that variable, `create-app` does not (pass `--environment-variables AMPLIFY_MONOREPO_APP_ROOT=packages/web`). Commands run inside `appRoot`: to run `npm ci` and the build at the repo root, set the app's `frontend.buildPath: /` (`baseDirectory` is then relative to the root, such as `packages/web/dist`). Only ONE app runs `pipeline-deploy`; the others run `npx ampx generate outputs --app-id <backend-app-id> --branch <branch>`.
 
 ## Environments, custom domains, rollback
 
-Each Git branch deploys independently with its own backend (Cognito pool, AppSync API, DynamoDB tables); set each branch's secrets separately.
+Each Git branch deploys independently with its own backend (Cognito pool, AppSync API, DynamoDB tables); a secret applies to all branches or only to the ones you pick ([Secrets](gen2-sandbox-secrets.md#secrets-and-environment-variables)).
 
 ```bash
 git checkout -b staging && git push origin staging

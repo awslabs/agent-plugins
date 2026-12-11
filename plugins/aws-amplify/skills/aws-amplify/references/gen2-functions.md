@@ -1,6 +1,6 @@
 # Gen 2: Functions (defineFunction) and Resource Access
 
-`defineFunction` with `entry`, `runtime` (a number), `environment`, `secret()` and `schedule`; a function cannot touch auth, data or storage until granted in `backend.ts`. Common mistake: resource not in `defineBackend()`. A function runs only when something calls it. For logic the app calls, wire it to a custom query or mutation (`a.query()`/`a.mutation()` with `.handler(a.handler.function(...))`) or to a REST or HTTP API: both are in [gen2-functions-apis.md](gen2-functions-apis.md). A `schedule`, an auth trigger ([gen2-auth-backend.md](gen2-auth-backend.md)) or a storage trigger ([gen2-storage.md](gen2-storage.md)) also runs it.
+`defineFunction` with `entry`, `runtime` (a number), `environment`, `secret()` and `schedule`; a function cannot touch auth, data or storage until granted, in that resource's `access` rules or with CDK in `backend.ts`. Common mistake: resource not in `defineBackend()`. A function runs only when something calls it. For logic the app calls, wire it to a custom query or mutation (`a.query()`/`a.mutation()` with `.handler(a.handler.function(...))`) or to a REST or HTTP API: both are in [gen2-functions-apis.md](gen2-functions-apis.md). A `schedule`, an auth trigger ([gen2-auth-backend.md](gen2-auth-backend.md)) or a storage trigger ([gen2-storage.md](gen2-storage.md)) also runs it.
 
 ```typescript
 // amplify/functions/my-func/resource.ts
@@ -19,7 +19,7 @@ export const myFunc = defineFunction({
 
 // amplify/functions/my-func/handler.ts
 import type { Handler } from 'aws-lambda';
-import { env } from '$amplify/env/my-func'; // typed; fallback process.env.TABLE_NAME! if esbuild fails on it
+import { env } from '$amplify/env/my-func'; // typed
 export const handler: Handler = async (event) => {
   return { statusCode: 200, body: JSON.stringify({ table: env.TABLE_NAME }) };
 };
@@ -29,6 +29,7 @@ defineBackend({ auth, data, myFunc });
 ```
 
 - You SHOULD read variables through `$amplify/env/<function-name>` (compile-time types); `process.env.NAME` also works at runtime.
+- A frontend build that fails with `Cannot find module $amplify/env/<function-name>` has a frontend `tsconfig.json` that picks up `amplify/`: add `"exclude": ["amplify/**/*"]` to it.
 - Set it with `npx ampx sandbox secret set MY_API_KEY` (sandbox) and in the Amplify console for hosted branches ([Secrets](gen2-sandbox-secrets.md#secrets-and-environment-variables)).
 - A function can import code shared with other functions from elsewhere in the project, such as `amplify/shared/utils.ts`, by relative path (`../../shared/utils`): the build bundles every file the handler imports.
 - Lambda code needs `@types/node` and `@types/aws-lambda` dev dependencies (at the root, or in a function with its own `package.json`).
@@ -37,14 +38,14 @@ defineBackend({ auth, data, myFunc });
 
 ## Resource access
 
-A function cannot touch auth, data or storage until granted in `backend.ts`, always through Amplify resource references (never hardcoded names or ARNs):
+A function cannot touch auth, data or storage until granted, with CDK in `backend.ts` or in the resource's own `access` rules (below), always through Amplify resource references (never hardcoded names or ARNs):
 
 ```typescript
 const backend = defineBackend({ auth, data, storage, myFunc });
-const fn = backend.myFunc.resources.lambda;
-fn.addEnvironment('USER_POOL_ID', backend.auth.resources.userPool.userPoolId);
+const fn = backend.myFunc.resources.lambda;                // IFunction: for grants; it has no addEnvironment
+backend.myFunc.addEnvironment('USER_POOL_ID', backend.auth.resources.userPool.userPoolId);
 backend.data.resources.tables['Todo'].grantReadData(fn);   // grantWriteData, grantReadWriteData
-fn.addEnvironment('TODO_TABLE', backend.data.resources.tables['Todo'].tableName);
+backend.myFunc.addEnvironment('TODO_TABLE', backend.data.resources.tables['Todo'].tableName);
 backend.storage.resources.bucket.grantReadWrite(fn);       // whole bucket; a key pattern narrows it: grantReadWrite(fn, 'reports/*')
 ```
 

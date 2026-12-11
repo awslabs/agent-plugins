@@ -18,7 +18,7 @@ All from `aws-amplify/storage` (React Native: identical; pick files with `react-
 - `uploadData` returns a task: `.pause()`, `.resume()`, `.cancel()`, `.result` (Promise). Cancelling rejects `.result`: check the error with `isCancelError(error)` (from `aws-amplify/storage`). Progress: `options: { onProgress: ({ transferredBytes, totalBytes }) => ... }`.
 - Non-default bucket: `options: { bucket: 'nameFromDefineStorage' }` or `{ bucket: { bucketName, region } }`; a raw ARN does NOT work.
 
-React UI (`npm add @aws-amplify/ui-react-storage`): you MUST import BOTH `@aws-amplify/ui-react/styles.css` and `@aws-amplify/ui-react-storage/styles.css`, or components render unstyled.
+React UI (`npm add @aws-amplify/ui-react-storage`): you MUST import one stylesheet, `@aws-amplify/ui-react-storage/styles.css` (the same rules as `@aws-amplify/ui-react/styles.css`, so one is enough), or components render unstyled.
 
 | Component | Import from | Props / setup |
 |---|---|---|
@@ -34,13 +34,13 @@ React UI (`npm add @aws-amplify/ui-react-storage`): you MUST import BOTH `@aws-a
 |---|---|---|---|
 | Upload | `Amplify.Storage.uploadFile(localFile: AWSFile.fromPath(p), path: ..., onProgress: (p) => p.fractionCompleted)`, then `await op.result` | `uploadData(path:, data:)` / `uploadFile(path:, local: fileUrl)`, then `try await task.value` | `uploadFile(path, file)` / `uploadInputStream(path, stream)`, then `.result()` |
 | Download | `downloadFile(path: ..., localFile: f)` | `downloadData(path:)` (`.value` is `Data`) / `downloadFile(path:, local:)` | `downloadFile(path, localFile).result()` |
-| List | `list(path: ...)`, `.result.items` | `try await list(path:)`, `.items` | `list(path)`, `.items` |
+| List | `list(path: ...)`, `.result.items` | `try await list(path:)`, `.items` | `list(path, StoragePagedListOptions.builder().build())`, `.items` |
 | URL | `getUrl(path: ...)` | `try await getURL(path:)` | `getUrl(path)`, `.url` |
 | Remove | `remove(path: ...)` | `try await remove(path:)` | `remove(path)` |
 
 Swift progress (upload and download tasks): `let task = Amplify.Storage.uploadData(path: .fromString("public/photo.jpg"), data: imageData)`; `for await progress in await task.progress { progress.fractionCompleted }`; `try await task.value`. Android errors are `StorageException`; callback form `uploadFile(path, file, { result -> }, { error -> })`.
 
 - Swift MUST use `getURL` (capital URL; JS and the others use `getUrl`), or it does not compile. Use SwiftUI `PhotosPicker` (`import PhotosUI`) for image `Data`.
-- Paths: Flutter `const StoragePath.fromString('...')`, Swift `.fromString("...")`, Android `StoragePath.fromString("...")`; Flutter and Android MUST wrap paths (raw strings do not compile). Inputs: Flutter `AWSFile.fromPath()`, Swift `Data` or a file URL, Android `File`.
+- Paths: Flutter `const StoragePath.fromString('...')`, Swift `.fromString("...")`, Android `StoragePath.fromString("...")`; every platform MUST wrap paths: on Flutter a raw string does not compile; on Android it still compiles, through the deprecated `String` key overloads, as an old access-level key, not a path. Inputs: Flutter `AWSFile.fromPath()`, Swift `Data` or a file URL, Android `File`.
 - Files over 5 MB upload as multipart automatically; you SHOULD show progress (`onProgress`, `for await progress`, Android progress callback).
 - Permissions: Android `INTERNET` (usually present), `CAMERA`, `READ_MEDIA_IMAGES` (API 33+) or `READ_EXTERNAL_STORAGE`; Apple none for S3, but `NSCameraUsageDescription` / `NSPhotoLibraryUsageDescription` in `Info.plist` for camera/photos; Flutter both.

@@ -22,6 +22,7 @@ File names are topics, not commands. A deployed backend uses `deploy`, the top-l
 | Seed data, `local reset`, TypeScript types | `backend-migrations-seed-types.md` |
 | Grants and the RLS checklist: the rules, their failure modes, and `db lint`, which finds a table with RLS off | `backend-auth-grants-rls.md` |
 | Policy patterns beyond owner-only; test access rules as users, locally or deployed | `backend-auth-policies.md` |
+| Only listed people can sign in and see data: sign-up off, the social-provider gate, a members list | `backend-auth-allowlist.md` |
 | Roles, JWT claims, publishable keys | `backend-auth-keys.md` |
 | Sign-in settings (`backend.auth`), `trustedOrigins`, providers, secrets | `backend-auth-config.md` |
 | `/auth` calls, social sign-in, `Origin`, Managed Sign-in Page | `backend-auth-signin.md` |
@@ -35,6 +36,7 @@ File names are topics, not commands. A deployed backend uses `deploy`, the top-l
 | `createServerAdmin`, a `service_role` client | `backend-sdk-admin.md` |
 | `local db` commands | `backend-database-local.md` |
 | `db` commands on a deployed backend, the psql client | `backend-database-cloud.md` |
+| Load existing data (an export, a spreadsheet) into a deployed database | `backend-database-load.md` |
 | How a cloud `db` command logs in (the Postgres relay, `db token`), and `db connect` with the user's AWS identity | `backend-database-connect.md` |
 | Server code or an ORM on Postgres (`db-js`) | `backend-database-orm.md` |
 | Postgres differences, extensions, checks before finishing a migration | `backend-postgres-best-practices.md` |
@@ -50,4 +52,5 @@ Errors: gather evidence before changing anything, and stop after two or three fa
 | `[]` though rows exist, `42501`, permission denied | `backend-troubleshooting-data.md` |
 | CORS, `INVALID_ORIGIN`, sign-in settings, local email, sign-in 429 | `backend-troubleshooting-auth.md` |
 | Deployed: signed calls refused, `THROTTLED`, `REQUEST_BLOCKED`, VPC; a cloud `db` command that can't log in (the relay refuses the sign-in, `AWS Sign-In refused the token request`, `Cannot connect to the database of <branch-arn>`, Docker not running) | `backend-troubleshooting-deployed.md` |
-| A deploy failed: `MIGRATION_FAILED` by message, `INTERNAL_SERVICE_ERROR`, `BINDING_RESOLUTION_FAILED`, no backend after `create`; refused before the upload (`every app needs a web frontend`, `backend.auth in amplify.jsonc is not valid`) | `backend-troubleshooting-deploy-failures.md` |
+| A deploy failed: `MIGRATION_FAILED` by message, `INTERNAL_SERVICE_ERROR`, `BINDING_RESOLUTION_FAILED`, no backend after `create` | `backend-troubleshooting-deploy-failures.md` |
+| A deploy failed with `CONFIG_RETRIEVAL_FAILED`, or was refused before the upload (`every app needs a web frontend`, `backend.auth in amplify.jsonc is not valid`, `INVALID_TEMPLATE`) | `backend-troubleshooting-deploy-config.md` |

@@ -20,7 +20,8 @@ The build environment:
 
 - Node.js 24 on Linux arm64, whatever `.nvmrc` or `package.json` `engines` says.
 - No C/C++ compiler: a native module installs only from a prebuilt binary for that platform.
-- The upload is the working tree without the paths `.gitignore` and `.amplifyignore` exclude, by git's rules (a later `!` line re-includes a path); `.amplifyignore` has the last word.
+- No `find` or `xargs`: a build step that calls one fails with exit 127 (`command not found`), so write that step in Node (`node scripts/<name>.mjs`).
+- The upload is the working tree without `node_modules`, `.git` and `deploy.output_directory` (unless it is named `public`), and without the paths `.gitignore` and `.amplifyignore` exclude, by git's rules (a later `!` line re-includes a path); `.amplifyignore` has the last word. So the build must write the output directory itself: files committed there never reach it.
 - `npm ci` needs a lock file in sync with `package.json`.
 - The build reads the environment's variables ([core-var.md](core-var.md)).
 
@@ -44,6 +45,6 @@ aws amplifygen3 logs get -e production --since 30m --filter '{ $.level = "ERROR"
 | `requestId` | An id for that run of the server code; the Request ID on a timeout page is this id |
 | plain text | A direct write to stdout or stderr, such as the server's own start-up and shutdown lines (`[nextjs] Starting server ...`); what the app prints at start-up is JSON |
 
-For an error the code catches and renders as its own message (unless the code logs it), a request cut off at a time limit (middleware at about 10 seconds, a function at 60 seconds) or a request the firewall blocked, read the access log.
+For an error the code catches and renders as its own message (unless the code logs it), a request cut off at a time limit (middleware at about 10 seconds, a response with no headers by about 25 seconds) or a request the firewall blocked, read the access log.
 
 The common runtime errors and their fixes (a variable set only in `.env.local`, a write to the deployed code's directory, a browser global read during a server render): [Runtime Errors](troubleshooting-runtime.md#runtime-errors).

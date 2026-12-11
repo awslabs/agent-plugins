@@ -1,10 +1,10 @@
 # Gen 2: Auth on the Web (Authenticator, Custom UI, Next.js Server Side)
 
-Use the Authenticator unless a fully custom UI is needed; a custom UI MUST handle every `signInStep`; Next.js server routes need cookie-based server auth. Common mistakes: unhandled `signInStep`/`nextStep`; `updateMFAPreference()` before `'DONE'`; callback URL mismatch; multi-page OAuth without `Hub.listen`; missing UI CSS.
+Use the Authenticator unless a fully custom UI is needed; a custom UI MUST handle every `signInStep`; Next.js server routes need cookie-based server auth. Common mistakes: unhandled `signInStep`/`nextStep`; `updateMFAPreference()` before `'DONE'`; callback URL mismatch; multi-page OAuth without the `enable-oauth-listener` import; missing UI CSS.
 
 ## Web Authenticator and flows
 
-The Authenticator is the recommended login UI on every platform: it handles sign-in, sign-up, MFA, social, passwordless, password reset and every intermediate state with no `signInStep` code. Use it unless a fully custom UI is needed.
+The Authenticator is the recommended login UI on every platform: it handles sign-in, sign-up, MFA, password reset and every intermediate state with no `signInStep` code. It shows social buttons on web, React Native and Flutter (not Swift or Android), and passwordless on React, Swift and Android only ([gen2-auth-backend.md](gen2-auth-backend.md)). Use it unless a fully custom UI is needed.
 
 | Framework | Package | Tag | CSS (MUST import) |
 |---|---|---|---|
@@ -39,7 +39,7 @@ Angular cannot resolve npm CSS via `@import`; list it in `angular.json`: `"style
 | `CONFIRM_SIGN_IN_WITH_PASSWORD` / `_NEW_PASSWORD_REQUIRED` / `_CUSTOM_CHALLENGE` | `confirmSignIn({ challengeResponse: password \| newPassword \| answer })` |
 | `RESET_PASSWORD` | `resetPassword()` |
 
-OAuth: `signInWithRedirect({ provider: 'Google' })`; multi-page apps MUST call `Hub.listen('auth', ...)` to catch the redirect on page reload. React Native: same APIs, with the Expo scheme in `callbackUrls`.
+OAuth: `signInWithRedirect({ provider: 'Google' })`; when the redirect lands on another page than the one that started sign-in, that page MUST `import 'aws-amplify/auth/enable-oauth-listener'` to complete it; `Hub.listen('auth', ...)` (`aws-amplify/utils`) then gets `signInWithRedirect` or `signInWithRedirect_failure`. React Native: same APIs, with the Expo scheme in `callbackUrls`, plus `npm add @aws-amplify/rtn-web-browser` and, on Android, an `<intent-filter>` with the scheme on `MainActivity`.
 
 Sessions (`aws-amplify/auth`; tokens refresh automatically): `getCurrentUser()` gives `{ userId, username, signInDetails? }`; `fetchAuthSession()` gives `{ tokens?, credentials?, identityId?, userSub? }` (`tokens?.idToken`, `tokens?.accessToken`); `fetchUserAttributes()` gives `{ email, phone_number, ... }`. Devices: `rememberDevice()`, `forgetDevice()`, `fetchDevices()` (an array of devices).
 

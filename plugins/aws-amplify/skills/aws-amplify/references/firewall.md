@@ -142,7 +142,7 @@ Amplify Gen 3 **does not create the Web ACL** — the same bring-your-own-resour
 
 ### Plan requirements
 
-A custom firewall is a **paid-plan feature**: Amplify Pro or higher. On the free Amplify Basic plan an app cannot associate a custom Web ACL at all (`app edit --firewall-web-acl` fails with `The Amplify Basic plan does not include web ACL association.`) — it stays protected by the managed Secured by default firewall, so it is never left without protection. A paid plan is required before any of the steps below work.
+A custom firewall is a **paid-plan feature**: Amplify Pro or higher. On the free Amplify Basic plan an app cannot associate a custom Web ACL at all (`app edit --firewall-web-acl` fails with `The Amplify Basic plan does not support web ACL association. Upgrade the plan to use this feature.`) — it stays protected by the managed Secured by default firewall, so it is never left without protection. A paid plan is required before any of the steps below work.
 
 Higher-tier WAF capabilities depend on the plan too (for example managed rule groups, CAPTCHA, bot control, Fraud Control and larger request-body inspection), and each plan sets a firewall rule budget per Web ACL. Which capability comes with which plan changes over time, so read the current mapping from the Amplify pricing and plan documentation instead of assuming it, and keep the recommended rules within the plan's budget.
 

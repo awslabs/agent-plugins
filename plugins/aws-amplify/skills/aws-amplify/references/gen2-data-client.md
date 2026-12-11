@@ -4,7 +4,7 @@ Web and React Native: `generateClient<Schema>()` once at module scope, `{ data, 
 
 ## Web client
 
-`generateClient<Schema>()` MUST be called once at module scope, never inside a component (a client per render breaks subscriptions and caching and leaks memory). Without `<Schema>` the client is untyped.
+`generateClient<Schema>()` MUST be called once at module scope, never inside a component (a client per render rebuilds `client.models` every render, and one created before `Amplify.configure()` also adds a Hub listener that is never removed). Without `<Schema>` the client is untyped.
 
 ```typescript
 import { generateClient } from 'aws-amplify/data';
@@ -38,12 +38,12 @@ React Native uses the same client. Next.js server code uses `generateServerClien
 ## Mobile client
 
 - Model operations go through GraphQL (`Amplify.API.query` / `mutate`), not REST (REST calls for model CRUD return errors). Flutter, Swift and Android MUST generate model classes with `npx ampx generate graphql-client-code --format modelgen --model-target <dart|swift|java> --out <dir>` (Flutter `lib/models`, Swift `<app>/AmplifyModels`, Android `app/src/main/java`); without `--format modelgen` it writes TypeScript GraphQL statements, not models. Register them with the API plugin: Flutter `AmplifyAPI(options: APIPluginOptions(modelProvider: ModelProvider.instance))`, Swift `AWSAPIPlugin(modelRegistration: AmplifyModels())`.
-- Every platform MUST cancel subscriptions (Flutter `sub.cancel()`, Swift `task.cancel()`, Kotlin `job.cancel()`, callbacks `subscription.cancel()`), or connections leak and data goes stale.
+- Every platform MUST cancel subscriptions (Flutter `sub.cancel()`, Swift `subscription.cancel()`, Kotlin `job.cancel()`, callbacks `subscription.cancel()`), or connections leak and data goes stale.
 - DataStore (offline sync) is a separate API: MUST NOT mix `DataStore.query()` with `Amplify.API.query()` for one model.
 
 **Flutter:** `Amplify.API.query(request: ModelQueries.list(Todo.classType))` (items in `.response.data?.items`; `.get()` likewise); `Amplify.API.mutate(request: ModelMutations.create(todo))` (`.update()`, `.delete()`; updates via `todo.copyWith(done: true)`); `Amplify.API.subscribe(ModelSubscriptions.onCreate(Todo.classType))` returns a stream: `.listen()`, then `sub.cancel()`.
 
-**Swift** (async/await; shorthand `GraphQLRequest` builders, not Flutter-style classes): `try await Amplify.API.query(request: .list(Todo.self))` (`.success(let todos)`); `try await Amplify.API.mutate(request: .create(newTodo))` (`.update()`, `.delete()`; set fields directly); `Amplify.API.subscribe(request: .subscription(of: Todo.self, type: .onCreate))` with `for try await event in subscription`; `task.cancel()` when the view disappears.
+**Swift** (async/await; shorthand `GraphQLRequest` builders, not Flutter-style classes): `try await Amplify.API.query(request: .list(Todo.self))` (`.success(let todos)`); `try await Amplify.API.mutate(request: .create(newTodo))` (`.update()`, `.delete()`; set fields directly); `Amplify.API.subscribe(request: .subscription(of: Todo.self, type: .onCreate))` with `for try await event in subscription`; `subscription.cancel()` when the view disappears (cancelling the `Task` that runs the loop leaves the subscription open).
 
 **Android** (coroutines recommended; every call also takes `onSuccess`/`onError` lambdas): build with `Todo.builder().name("My todo").build()`, update with `todo.copyOfBuilder().done(true).build()`.
 
