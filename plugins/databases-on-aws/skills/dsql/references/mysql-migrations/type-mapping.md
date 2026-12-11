@@ -115,7 +115,9 @@ MUST use the following DSQL alternatives for these MySQL features:
 | GENERATED columns (virtual/stored) | Application-layer computation                       |
 | PARTITION BY                       | MUST omit (DSQL manages distribution automatically) |
 | TRIGGERS                           | Application-layer logic                             |
-| STORED PROCEDURES / FUNCTIONS      | Application-layer logic                             |
+| STORED PROCEDURES / FUNCTIONS      | PL/pgSQL functions and procedures                   |
+
+For stored procedures and functions, see [plpgsql.md](../plpgsql.md).
 
 ---
 
@@ -165,15 +167,13 @@ validation.
 
 MUST implement these MySQL operations at the application layer:
 
-| MySQL DDL                            | DSQL Approach                                                                                |
-| ------------------------------------ | -------------------------------------------------------------------------------------------- |
-| `ALTER TABLE ... ADD FULLTEXT INDEX` | MUST implement text search in application layer                                              |
-| `ALTER TABLE ... ADD SPATIAL INDEX`  | MUST implement spatial queries in application layer                                          |
-| `ALTER TABLE ... ENGINE=...`         | MUST omit                                                                                    |
-| `ALTER TABLE ... AUTO_INCREMENT=...` | Use SEQUENCE with setval() or IDENTITY column                                                |
-| `CREATE TRIGGER`                     | MUST implement in application-layer logic                                                    |
-| `CREATE PROCEDURE`                   | MUST implement in application-layer logic                                                    |
-| `CREATE FUNCTION`                    | Convert if the body is plain SQL; procedural control flow must move to the application layer |
+| MySQL DDL                            | DSQL Approach                                       |
+| ------------------------------------ | --------------------------------------------------- |
+| `ALTER TABLE ... ADD FULLTEXT INDEX` | MUST implement text search in application layer     |
+| `ALTER TABLE ... ADD SPATIAL INDEX`  | MUST implement spatial queries in application layer |
+| `ALTER TABLE ... ENGINE=...`         | MUST omit                                           |
+| `ALTER TABLE ... AUTO_INCREMENT=...` | Use SEQUENCE with setval() or IDENTITY column       |
+| `CREATE TRIGGER`                     | MUST implement in application-layer logic           |
 
 ---
 
