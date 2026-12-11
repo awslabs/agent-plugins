@@ -88,4 +88,6 @@ jobs:
 
       - name: Build ID
         if: always()
-        run: echo "CodeBuild Build ID ${{ steps.codebuild.outputs.aws-build-id }}"
+        env:
+          CODEBUILD_BUILD_ID: ${{ steps.codebuild.outputs.aws-build-id }}
+        run: echo "CodeBuild Build ID $CODEBUILD_BUILD_ID"
