@@ -6,10 +6,12 @@ unchanged version never reaches the users who already have that plugin.
 Usage: validate-version-bump.py [BASE]
 
 BASE is the revision the change merges into (default: upstream/main, then
-origin/main). The working tree is compared with the merge base of BASE and HEAD, so
+origin/main). Fetch the base remote first to compare against the same revision
+as CI. The working tree is compared with the merge base of BASE and HEAD, so
 uncommitted changes count. A plugin whose files changed must declare a higher
-version than it had at the merge base. Two kinds of top-level files do not count:
-Markdown docs, and the portable manifests that are generated from files that do.
+version than it had at the merge base. Top-level README, CHANGELOG and
+CONTRIBUTING Markdown files, including localized variants such as README.jp.md,
+are exempt. Generated portable manifests count only if their generator changed.
 """
 
 import json
@@ -22,8 +24,9 @@ from pathlib import Path
 # The Claude manifest is where a plugin's version is set; `mise run build` keeps the
 # other manifests and the marketplace entry equal to it.
 MANIFEST = ".claude-plugin/plugin.json"
-# Written by generate_agent_plugins_manifests.py from the Claude manifest and .mcp.json.
+GENERATOR = "tools/generate_agent_plugins_manifests.py"
 GENERATED = {"plugin.json", "mcp.json"}
+DOCS = re.compile(r"(?:README|CHANGELOG|CONTRIBUTING)(?:\.[\w-]+)?\.md", re.IGNORECASE)
 # The versions that schemas/plugin.schema.json accepts: no build metadata.
 SEMVER = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?")
 FIX = (
@@ -77,16 +80,28 @@ def semver_key(version):
 
 def changed_plugins(base):
     """Map each plugin to the files that differ from base and call for a new version."""
-    diff = git("diff", "--name-only", "--no-renames", "-z", base, "--", "plugins")
+    diff = git(
+        "diff", "--name-only", "--no-renames", "-z", base, "--", "plugins", GENERATOR
+    )
     if diff.returncode != 0:
         sys.exit(f"ERROR: git diff failed: {diff.stderr.strip()}")
     # git diff leaves out files that are new and not yet added.
-    untracked = git("ls-files", "--others", "--exclude-standard", "-z", "--", "plugins")
+    untracked = git(
+        "ls-files", "--others", "--exclude-standard", "-z", "--", "plugins", GENERATOR
+    )
+    if untracked.returncode != 0:
+        sys.exit(f"ERROR: git ls-files failed: {untracked.stderr.strip()}")
+    paths = (diff.stdout + untracked.stdout).split("\0")
+    generator_changed = GENERATOR in paths
     changed = {}
-    for path in filter(None, (diff.stdout + untracked.stdout).split("\0")):
+    for path in paths:
+        if not path.startswith("plugins/"):
+            continue
         _, plugin, *rest = path.split("/")
         top_level = rest[0] if len(rest) == 1 else ""
-        if not rest or top_level.lower().endswith(".md") or top_level in GENERATED:
+        if not rest or DOCS.fullmatch(top_level):
+            continue
+        if top_level in GENERATED and not generator_changed:
             continue
         changed.setdefault(plugin, []).append("/".join(rest))
     return changed

@@ -43,6 +43,9 @@
       "type": "string"
     },
     "metadata": {
+      "additionalProperties": {
+        "type": "string"
+      },
       "description": "Plugin-specific metadata (author, version, etc.)",
       "type": "object"
     },

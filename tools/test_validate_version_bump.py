@@ -125,7 +125,8 @@ def test_changed_plugin_needs_a_higher_version(capsys, old, new, accepted):
 
 def test_docs_generated_manifests_new_and_removed_plugins_need_no_bump():
     make_repo()
-    write("plugins/demo/README.md", "v2\n")  # top-level docs
+    for doc in ["README.md", "readme.jp.md", "CHANGELOG.md", "CONTRIBUTING.pt-BR.md"]:
+        write(f"plugins/demo/{doc}", "v2\n")
     write("plugins/demo/plugin.json", "{}\n")  # generated from the Claude files
     write("plugins/demo/mcp.json", "{}\n")
     set_version("0.1.0", plugin="added")  # a plugin the base does not have
@@ -133,6 +134,49 @@ def test_docs_generated_manifests_new_and_removed_plugins_need_no_bump():
 
     shutil.rmtree("plugins/demo")
     assert check() == 0  # nosec B101
+
+
+@pytest.mark.parametrize("generated", ["plugin.json", "mcp.json"])
+def test_generator_change_needs_bumps_only_for_changed_output(generated, capsys):
+    make_repo()
+    set_version("2.0.0", plugin="untouched")
+    write(checker.GENERATOR, "# original generator\n")
+    for plugin in ["demo", "untouched"]:
+        write(f"plugins/{plugin}/{generated}", "{}\n")
+    git("add", "-A")
+    git("commit", "-qm", "record generated output")
+
+    write(checker.GENERATOR, "# updated generator\n")
+    assert check("HEAD") == 0  # nosec B101
+    write(f"plugins/demo/{generated}", '{"name": "demo"}\n')
+    assert check("HEAD") == 1  # nosec B101
+    assert f"plugins/demo changed ({generated})" in capsys.readouterr().out  # nosec B101
+    set_version("1.2.4")
+    assert check("HEAD") == 0  # nosec B101
+
+
+@pytest.mark.parametrize(
+    "file", ["POWER.md", "AGENTS.md", "CLAUDE.md", "skills/README.md"]
+)
+def test_client_instructions_and_nested_docs_need_a_bump(file):
+    make_repo()
+    write(f"plugins/demo/{file}", "instructions\n")
+
+    assert check() == 1  # nosec B101
+
+
+def test_failed_untracked_file_listing_stops_the_check(monkeypatch):
+    make_repo()
+    real_git = checker.git
+
+    def fail_ls_files(*args):
+        if args[0] == "ls-files":
+            return real_git("ls-files", "--invalid-option")
+        return real_git(*args)
+
+    monkeypatch.setattr(checker, "git", fail_ls_files)
+    with pytest.raises(SystemExit, match="ERROR: git ls-files failed:"):
+        check()
 
 
 def test_new_file_that_is_not_added_yet_counts(capsys):

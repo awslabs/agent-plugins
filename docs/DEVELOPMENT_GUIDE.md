@@ -54,10 +54,9 @@ plugin picker and you can install any of the local AWS plugins from there.
 
 `tools/generate_codex_manifests.py` created the Codex marketplace and the
 per-plugin Codex manifests from the Claude ones. It has no interface metadata for
-the plugins added since, so it stops with an error: edit
-`plugins/*/.codex-plugin/plugin.json` by hand until it is brought up to date. The
-build fails when a Codex manifest states another version than the Claude one (see
-[Plugin Versions](#plugin-versions)).
+`codebase-documentor-for-aws`, so edit the Codex manifests by hand until
+version synchronization is automated. The build checks that versions agree.
+See [Plugin Versions](#plugin-versions) and [issue #329](https://github.com/awslabs/agent-plugins/issues/329).
 
 ## Agent Plugins Manifests
 
@@ -91,13 +90,13 @@ For plugin authors this means:
 
 ## Plugin Versions
 
-Clients cache an installed plugin under its version. If you change a plugin and keep its version, users who already installed it do not receive the change. Whenever you change files under `plugins/<name>/`, other than its top-level Markdown docs and the two generated manifests, raise the version following [semantic versioning](https://semver.org/) in three places:
+Clients cache an installed plugin under its version. Changes under `plugins/<name>/` require a version bump, including edits to client instructions such as `POWER.md` and `AGENTS.md`. The exemptions are the two generated manifests and top-level `README.md`, `CHANGELOG.md`, and `CONTRIBUTING.md` files, including localized variants such as `README.ja.md`. Update the following three places using [semantic versioning](https://semver.org/).
 
 1. `plugins/<name>/.claude-plugin/plugin.json`
 2. `plugins/<name>/.codex-plugin/plugin.json`
 3. The plugin's entry in `.claude-plugin/marketplace.json`
 
-Then run `mise build`. It regenerates `plugins/<name>/plugin.json` and names any place where the version differs.
+Then run `mise build`. It regenerates `plugins/<name>/plugin.json` and names any place where the version differs. If you change the portable manifest generator, raise the version of every plugin whose generated files change.
 
 The `Require plugin version bump` check runs on every pull request and in the merge queue. To run it before you push:
 
