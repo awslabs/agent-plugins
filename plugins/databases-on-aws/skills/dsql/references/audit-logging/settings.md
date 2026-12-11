@@ -1,8 +1,8 @@
 # Audit Settings
 
 Audit settings choose which statements DSQL records. Only `admin` and members of
-`pg_dsql_audit_admin` can change them, and only while delivery exists in every Region. See
-[delivery.md](delivery.md).
+`pg_dsql_audit_admin` can change them, and only while a delivery source exists in every
+Region. See [delivery.md](delivery.md#confirm-delivery).
 
 ## Settings
 
@@ -113,8 +113,9 @@ Run each statement as a separate call. Then make these IAM changes:
   it records, or changing the cluster's key policy stops or narrows audit logging without an
   SQL error. Don't give the DBA identities `logs:DeleteDelivery`, `logs:DeleteDeliverySource`,
   `logs:UpdateDeliveryConfiguration`, `kms:PutKeyPolicy` on the cluster's key, or write access
-  to the audit bucket and its policy. Set up the alert in
-  [troubleshooting.md](troubleshooting.md#monitoring) as well.
+  to the audit bucket and its policy. Set up the alerts in
+  [troubleshooting.md](troubleshooting.md#monitoring) as well, including the key-policy alert
+  for a cluster with a customer managed key.
 
 A role with `CREATEROLE` can create roles, and a new role has no audit settings of its own.
 Include `role` in the baseline, or in the settings of every `CREATEROLE` role, to record role

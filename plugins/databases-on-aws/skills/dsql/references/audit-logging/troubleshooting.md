@@ -64,9 +64,10 @@ source exists but the delivery doesn't, even though DSQL drops the records.
 
 ## Monitoring
 
-Recommend both of these, for the cluster in every Region of the group. Show the commands and
-get confirmation before you create them. Both send to an SNS topic. For the rule, the topic's
-access policy must allow `events.amazonaws.com` to publish.
+Recommend the alarm and the delivery deletion alert for the cluster in every Region of the
+group, and the key-policy alert for a cluster with a customer managed key. Show the commands
+and get confirmation before you create them. All of them send to an SNS topic. For the rules,
+the topic's access policy must allow `events.amazonaws.com` to publish.
 
 **Alarm on a missing delivery source.** Create one per cluster, in that cluster's Region, with
 that cluster's ID. It doesn't fire when only the delivery is deleted.
@@ -89,5 +90,18 @@ not only audit logs.
 aws events put-rule --name dsql-audit-delivery-deleted --region <region> \
   --event-pattern '{"source":["aws.logs"],"detail-type":["AWS API Call via CloudTrail"],"detail":{"eventSource":["logs.amazonaws.com"],"eventName":["DeleteDelivery","DeleteDeliverySource"]}}'
 aws events put-targets --rule dsql-audit-delivery-deleted --region <region> \
+  --targets Id=sns,Arn=<sns-topic-arn>
+```
+
+**Alert when the cluster's key policy changes.** A key policy without the audit statements
+stops delivery without an SQL error. See [delivery.md](delivery.md#customer-managed-keys). For
+a cluster with a customer managed key, create this rule in the cluster's Region. It needs the
+same trail. List the key ARN (`encryptionDetails.kmsKeyArn`) of every cluster in the Region
+that uses one.
+
+```bash
+aws events put-rule --name dsql-audit-key-policy-changed --region <region> \
+  --event-pattern '{"source":["aws.kms"],"detail-type":["AWS API Call via CloudTrail"],"detail":{"eventSource":["kms.amazonaws.com"],"eventName":["PutKeyPolicy"],"resources":{"ARN":["<key-arn>"]}}}'
+aws events put-targets --rule dsql-audit-key-policy-changed --region <region> \
   --targets Id=sns,Arn=<sns-topic-arn>
 ```

@@ -83,8 +83,8 @@ Delivery is confirmed when both commands return a result in every Region.
 
 - **Multi-Region:** All clusters in a cluster group share the same audit settings, and a
   change on one cluster applies to all of them. Delivery is per cluster, so set it up in
-  **every** Region. If any Region lacks delivery, setting changes fail and the error lists
-  the missing Regions. Delivery destinations are regional, so create one in each Region. They
+  **every** Region. If any Region lacks a delivery source, setting changes fail and the error
+  lists the missing Regions. Delivery destinations are regional, so create one in each Region. They
   can all point at the same bucket, and each Region's records land under its own `<region>/`
   prefix. One destination can serve several clusters in its Region.
 - **Restored cluster:** It inherits the backup's audit settings but not its delivery. Until
@@ -175,6 +175,21 @@ must also allow log delivery.
    `t` for every Region, run the resets, then delete the source again. This doesn't need a
    delivery.
 4. **Keep the records by default.** Delete the audit objects in S3 only if the user asks to.
+5. **Remove the monitoring** from [troubleshooting.md](troubleshooting.md#monitoring) after
+   step 2. Without a delivery source, `AuditLogDeliveryNotConfigured` counts every
+   transaction, so the alarm fires although logging is off. The deletes in step 2 also
+   trigger the delivery deletion alert, so tell the user to expect those notifications. In
+   every Region of the cluster group:
+   - Delete the cluster's alarm:
+     `aws cloudwatch delete-alarms --alarm-names dsql-<cluster-id>-audit-delivery-missing --region <region>`.
+   - Delete each rule only if nothing else in that Region uses it, and ask the user. The
+     delivery deletion rule matches every vended-log delivery in the Region, so keep it if
+     `aws logs describe-delivery-sources --region <region>` still lists another cluster's
+     `AUDIT_LOGS` source. If the key-policy rule lists other keys, run its `put-rule` again
+     without this cluster's key instead.
+   - To delete a rule, remove its target first:
+     `aws events remove-targets --rule <rule> --ids sns --region <region>`, then
+     `aws events delete-rule --name <rule> --region <region>`.
 
 **Deleted cluster:** DSQL stops generating records, but the delivery and delivery source stay
 in CloudWatch Logs. Delete them.
