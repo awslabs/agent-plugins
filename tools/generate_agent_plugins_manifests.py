@@ -12,6 +12,7 @@ skills in `skills/`. For every plugin with a Claude manifest this writes:
 """
 
 import json
+import posixpath
 import re
 import sys
 from pathlib import Path
@@ -68,6 +69,20 @@ def expanded(value):
     return json.loads(text)
 
 
+def portable_cwd(value):
+    cwd = expanded(value)
+    if not isinstance(cwd, str) or not re.match(
+        r"^(?:\./|\$\{PLUGIN_(?:ROOT|DATA)\}(?:/|\Z))", cwd
+    ):
+        raise ValueError("its cwd must be rooted at ./, ${PLUGIN_ROOT} or ${PLUGIN_DATA}")
+    # Check both path separators. Clients also check containment after resolving symlinks.
+    suffix = cwd.partition("/")[2].replace("\\", "/")
+    relative = posixpath.normpath("./" + suffix)
+    if relative == ".." or relative.startswith("../"):
+        raise ValueError("its cwd escapes its configured root")
+    return cwd
+
+
 def portable_stdio(server):
     command = server.get("command")
     if not isinstance(command, str) or not command:
@@ -86,10 +101,13 @@ def portable_stdio(server):
             raise ValueError(f"it sets {name}, which the client sets itself")
         if "${" in name:
             raise ValueError(NO_EXPANSION)
-    fields = ("args", "env", "cwd")
-    return {"command": command} | {
-        key: expanded(server[key]) for key in fields if key in server
-    }
+    fields = {"command": command}
+    for key in ("args", "env"):
+        if key in server:
+            fields[key] = expanded(server[key])
+    if "cwd" in server:
+        fields["cwd"] = portable_cwd(server["cwd"])
+    return fields
 
 
 def portable_remote(server):
@@ -139,6 +157,10 @@ def portable_mcp(claude_mcp, plugin):
             servers[name] = portable_server(server)
         except ValueError as reason:
             print(f"{plugin}: MCP server {name!r} is not in mcp.json: {reason}")
+            continue
+        dropped = sorted(server.keys() - servers[name].keys() - {"disabled"})
+        if dropped:
+            print(f"{plugin}: MCP server {name!r} omits fields: {', '.join(dropped)}")
     if not servers:
         return None
     return {"$schema": f"{SCHEMAS}/mcp.schema.json", "mcpServers": servers}
@@ -159,7 +181,7 @@ def write_json(path, payload):
     # Sorted keys and two spaces, which `dprint check` leaves alone. Not ASCII-escaped:
     # dprint rejects the escape of a character outside the Basic Multilingual Plane.
     text = json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False)
-    path.write_text(text + "\n", encoding="utf-8")
+    path.write_bytes((text + "\n").encode("utf-8"))
 
 
 def main():

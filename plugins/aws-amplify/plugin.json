@@ -22,5 +22,5 @@
   "license": "Apache-2.0",
   "name": "aws-amplify",
   "repository": "https://github.com/awslabs/agent-plugins",
-  "version": "2.0.0"
+  "version": "2.0.1"
 }

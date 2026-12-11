@@ -128,7 +128,10 @@ Known limitations:
 
 - Current Codex versions load a plugin from its portable manifest, so the
   [limits of the portable package](#other-agent-plugins-clients) apply.
-- The plugin hooks are written for Claude Code and do not run in Codex.
+- The portable `databases-on-aws` manifest omits the legacy `PostToolUse` hook
+  declaration. Codex 0.147.0 and 0.174.0 also skip prompt hooks when loading
+  the legacy manifest. After `transact`, the DSQL skill directs the agent to
+  [verify the schema or affected row count](plugins/databases-on-aws/skills/dsql/mcp/tools/database-tools.md#verifying-writes).
 - Codex loads only the first 8,000 bytes of a plugin skill that you select with
   `$`. Most skills here are longer, so ask in natural language instead.
 

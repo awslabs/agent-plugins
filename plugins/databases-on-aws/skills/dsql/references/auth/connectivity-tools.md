@@ -60,7 +60,7 @@ For interactive/ad-hoc SQL against a cluster, there are two paths. Choose based 
 **The MCP server binds one cluster at startup.** Its `--cluster_endpoint` is a launch argument,
 and the database tools (`readonly_query`, `transact`, `get_schema`) take no per-call endpoint —
 so a running instance serves exactly the cluster it started with. Re-pointing it at a different
-cluster requires editing `.mcp.json` and **restarting the session**. (This is unlike the
+cluster requires updating the server configuration and **restarting the session**. (This is unlike the
 CloudWatch MCP used by Workflow 12, whose PromQL/`get_metric_data` tools accept `region` and
 `cluster_id` as per-call arguments — so one running CloudWatch server can query clusters in any
 PromQL-enabled region without reconfiguration, as long as each call passes the region where that

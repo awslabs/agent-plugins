@@ -63,7 +63,7 @@ See [input-validation.md](input-validation.md) for the required pattern.
 
 - `sql_list` (List[string], required) - **List of SQL statements** to execute in a transaction
 
-**Returns:** List of dictionaries with execution results
+**Returns:** Rows from the last statement, or an empty list if it returns no rows.
 
 **Requirements:**
 
@@ -124,6 +124,15 @@ transact([
   Write mode disables all server-side injection filters
   ([`server.py:295-318`](https://github.com/awslabs/mcp/blob/main/src/aurora-dsql-mcp-server/awslabs/aurora_dsql_mcp_server/server.py#L295-L318)) —
   skill-level validation is the only defense.
+
+### Verifying writes
+
+After a successful `transact`, verify the change on the same cluster before reporting the result.
+
+- For DDL, confirm the expected table structure with `get_schema` or query the catalog for the changed object. For asynchronous DDL, check that the job succeeded first.
+- For DML, compare the affected row count with the expected count when the result covers the whole write. Otherwise use `readonly_query` to check the expected state of the target keys, scoped to the tenant where applicable. Report any discrepancy or count you could not verify.
+
+For `EXPLAIN`, use `readonly_query` and follow the [query plan workflow](../../references/query-plan/workflow.md).
 
 ---
 

@@ -88,6 +88,18 @@ def test_server_translation(claude, portable):
 
 
 @pytest.mark.parametrize(
+    ("cwd", "portable"),
+    [
+        ("./sub/../work", "./sub/../work"),
+        ("${CLAUDE_PLUGIN_ROOT}", "${PLUGIN_ROOT}"),
+        ("${PLUGIN_DATA}/work", "${PLUGIN_DATA}/work"),
+    ],
+)
+def test_cwd_keeps_contained_paths(cwd, portable):
+    assert portable_server({"command": "uvx", "cwd": cwd})["cwd"] == portable  # nosec B101
+
+
+@pytest.mark.parametrize(
     ("claude", "reason"),
     [
         ("uvx", "not an object"),
@@ -100,6 +112,11 @@ def test_server_translation(claude, portable):
         ({"command": "${CLAUDE_PLUGIN_DATA}/bin/server"}, "expansion"),
         ({"command": "/usr/local/bin/server"}, "neither a bare name"),
         ({"command": "./../server"}, "neither a bare name"),
+        ({"command": "uvx", "cwd": "/opt/server"}, "cwd must be rooted"),
+        ({"command": "uvx", "cwd": "work"}, "cwd must be rooted"),
+        ({"command": "uvx", "cwd": "${PLUGIN_ROOT}other"}, "cwd must be rooted"),
+        ({"command": "uvx", "cwd": "./../work"}, "cwd escapes"),
+        ({"command": "uvx", "cwd": "${CLAUDE_PLUGIN_DATA}/..\\work"}, "cwd escapes"),
         ({"command": "uvx", "env": {"PLUGIN_ROOT": "/x"}}, "the client sets itself"),
         (
             {"type": "http", "url": "https://e.com", "headers": {"A": "${T}"}},
@@ -133,6 +150,24 @@ def test_mcp_lists_only_portable_servers(capsys):
     assert portable_mcp({"mcpServers": {}}, "demo") is None  # nosec B101
 
 
+def test_mcp_reports_omitted_field_names_for_each_transport(capsys):
+    servers = {
+        "local": {"command": "uvx", "disabled": False, "timeout": 42},
+        "remote": {
+            "type": "http",
+            "url": "https://example.com/mcp",
+            "oauth": {"scope": "example"},
+            "headersHelper": "./headers",
+            "env": {"EXAMPLE": "value"},
+        },
+    }
+    portable_mcp({"mcpServers": servers}, "demo")
+    assert capsys.readouterr().out.splitlines() == [  # nosec B101
+        "demo: MCP server 'local' omits fields: timeout",
+        "demo: MCP server 'remote' omits fields: env, headersHelper, oauth",
+    ]
+
+
 def write(root, path, payload):
     file = root / "plugins" / path
     file.parent.mkdir(parents=True, exist_ok=True)
@@ -154,9 +189,9 @@ def test_main_writes_current_files_and_removes_stale_ones(tmp_path, monkeypatch)
     generator.main()
 
     plugins = tmp_path / "plugins"
-    assert (plugins / "demo/plugin.json").read_text() == (  # nosec B101
-        '{\n  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",\n'
-        '  "name": "demo",\n  "version": "1.0.0"\n}\n'
+    assert (plugins / "demo/plugin.json").read_bytes() == (  # nosec B101
+        b'{\n  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",\n'
+        b'  "name": "demo",\n  "version": "1.0.0"\n}\n'
     )
     mcp = json.loads((plugins / "demo/mcp.json").read_text())
     assert list(mcp["mcpServers"]) == ["on"]  # nosec B101
