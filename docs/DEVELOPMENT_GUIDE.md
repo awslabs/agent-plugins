@@ -52,15 +52,59 @@ plugin picker and you can install any of the local AWS plugins from there.
 
 ### Regenerating Codex manifests
 
-If you update Claude plugin manifests or marketplace metadata, regenerate the
-Codex files with:
+`tools/generate_codex_manifests.py` created the Codex marketplace and the
+per-plugin Codex manifests from the Claude ones. It has no interface metadata for
+`codebase-documentor-for-aws`, so edit the Codex manifests by hand until
+version synchronization is automated. The build checks that versions agree.
+See [Plugin Versions](#plugin-versions) and [issue #329](https://github.com/awslabs/agent-plugins/issues/329).
+
+## Agent Plugins Manifests
+
+Each plugin is also packaged for clients that implement the [Agent Plugins specification](https://agent-plugins.org/) (version 1.0.0). The build generates the portable files from the Claude ones, so there is nothing to write by hand:
+
+| Generated file               | Source                                      |
+| :--------------------------- | :------------------------------------------ |
+| `plugins/<name>/plugin.json` | `plugins/<name>/.claude-plugin/plugin.json` |
+| `plugins/<name>/mcp.json`    | `plugins/<name>/.mcp.json`                  |
+
+Commit the generated files with your change: the build in CI fails when they are out of date. To regenerate them without a full build, run `mise run generate:agent-plugins`.
+
+The portable `mcp.json` holds only what the specification can express. A server marked `"disabled": true` is left out, and so is a server whose configuration relies on environment variable expansion such as `${AWS_PROFILE}`. Fields without a portable equivalent, such as `timeout`, are dropped.
+
+### Which files each client loads
+
+Codex, Copilot CLI, VS Code and Kiro prefer the portable manifest to the Claude one. Cursor supports the specification but reads the Claude manifest first. One plugin directory is therefore read in two ways. As of December 2026, from each client's source or documentation:
+
+| Client                                                | Manifest                                                                 | MCP servers | `hooks/hooks.json` |
+| :---------------------------------------------------- | :----------------------------------------------------------------------- | :---------- | :----------------- |
+| Claude Code, Cursor                                   | `.claude-plugin/plugin.json`                                             | `.mcp.json` | Loaded             |
+| Codex 0.147 and later                                 | `plugin.json`, plus the `interface` block of `.codex-plugin/plugin.json` | `mcp.json`  | Not loaded         |
+| Copilot CLI 1.0.80 and later, VS Code 1.131 and later | `plugin.json`                                                            | `mcp.json`  | Not loaded         |
+| Kiro                                                  | `plugin.json`                                                            | `mcp.json`  | Not loaded         |
+
+For plugin authors this means:
+
+- A change to `.mcp.json` reaches the last three rows through the generated `mcp.json`. Look at the generated file when you add or change a server.
+- Hooks and the `.mcp.json` fields `disabled` and `timeout` have no portable equivalent, so they do not reach the clients that read `mcp.json`. Keep what a skill needs to work inside `skills/`.
+- A stdio MCP server started from `mcp.json` runs in the plugin directory, not in the user's project.
+
+## Plugin Versions
+
+Clients cache an installed plugin under its version. Changes under `plugins/<name>/` require a version bump, including edits to client instructions such as `POWER.md` and `AGENTS.md`. The exemptions are the two generated manifests and top-level `README.md`, `CHANGELOG.md`, and `CONTRIBUTING.md` files, including localized variants such as `README.ja.md`. Update the following three places using [semantic versioning](https://semver.org/).
+
+1. `plugins/<name>/.claude-plugin/plugin.json`
+2. `plugins/<name>/.codex-plugin/plugin.json`
+3. The plugin's entry in `.claude-plugin/marketplace.json`
+
+Then run `mise build`. It regenerates `plugins/<name>/plugin.json` and names any place where the version differs. If you change the portable manifest generator, raise the version of every plugin whose generated files change.
+
+The `Require plugin version bump` check runs on every pull request and in the merge queue. To run it before you push:
 
 ```bash
-python3 tools/generate_codex_manifests.py
+mise run validate:version-bump
 ```
 
-This keeps the Codex marketplace and per-plugin Codex manifests aligned with the
-Claude source manifests.
+It compares your working tree with the commit where your branch left `upstream/main`, or `origin/main` when there is no `upstream` remote. CI checks the result of merging your branch into the current `main`, so fetch and rebase first to get the same answer. To compare with another revision, pass it as an argument: `mise run validate:version-bump origin/main`.
 
 ## Working on Your Contribution
 

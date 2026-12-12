@@ -10,7 +10,7 @@ metadata:
 
 Aurora DSQL is a serverless, PostgreSQL-compatible distributed SQL database. This skill covers direct query execution via MCP tools, schema management, migrations, multi-tenant isolation, IAM auth, and bulk data loading via `aurora-dsql-loader`.
 
----
+After a successful `transact`, verify the schema with `get_schema` or the catalog for DDL. For DML, compare the affected row count with the expected count. If the count is unavailable, check the target keys with `readonly_query`. Follow the [transaction verification steps](mcp/tools/database-tools.md#verifying-writes).
 
 ## Reference Files
 
@@ -102,7 +102,7 @@ Load these files as needed for detailed guidance:
 ## Choosing How to Connect: MCP vs CLI/psql
 
 The `aurora-dsql` MCP server binds a **single cluster at startup** (`--cluster_endpoint`), so
-using it for another cluster means editing `.mcp.json` and restarting the session.
+using it for another cluster means updating the server configuration and restarting the session.
 
 - **Use the `aurora-dsql` MCP tools (`readonly_query`, `transact`, `get_schema`) ONLY when the
   server already targets the cluster you need.**

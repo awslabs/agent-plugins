@@ -6,7 +6,7 @@ description: >
   Also covers troubleshooting API Gateway errors (4xx, 5xx, timeout, CORS failures) and IaC templates containing API Gateway resources.
   For general REST API design unrelated to AWS, do not trigger.
 metadata:
-  tags: [api-gateway, serverless, aws, rest-api, http-api, websocket]
+  tags: api-gateway, serverless, aws, rest-api, http-api, websocket
 ---
 
 # Amazon API Gateway Development

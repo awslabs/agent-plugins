@@ -127,11 +127,11 @@ This skill requires that AWS credentials are configured on the host machine:
 
 **Write access is enabled by default.** The plugin ships with `--allow-write` in `.mcp.json`, so the MCP server can create projects, generate IaC, and deploy on behalf of the user.
 
-Access to sensitive data (like Lambda and API Gateway logs) is **not** enabled by default. To grant it, add `--allow-sensitive-data-access` to `.mcp.json`.
+Access to sensitive data (like Lambda and API Gateway logs) is **not** enabled by default. To enable it in a local plugin checkout, add `--allow-sensitive-data-access` to the server's arguments in `.mcp.json`. For portable clients, run `mise run generate:agent-plugins` from the repository root before reinstalling the plugin.
 
 ### SAM Template Validation Hook
 
-This plugin includes a `PostToolUse` hook that runs `sam validate` automatically after any edit to `template.yaml` or `template.yml`. If validation fails, the error is returned as a system message so you can fix it immediately. The hook requires SAM CLI and `jq` to be installed; if either is missing, validation is skipped with a system message. Users can disable it via `/hooks`.
+In Claude Code, the `PostToolUse` hook runs `sam validate --lint` after edits to `template.yaml` or `template.yml`. It reports validation errors and missing prerequisites (SAM CLI or `jq`) in a system message. Users can disable it via `/hooks`. In clients that load the portable manifest, run `sam validate --lint --template <path>` after editing the template.
 
 **Verify**: Run `jq --version`
 
