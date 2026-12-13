@@ -17,7 +17,6 @@ uv.lock
 
 # Baseline files for other scanners
 .gitleaks-baseline.json
-.bandit-baseline.json
 .semgrepignore
 
 # Vendored Semgrep ruleset (RFC #211) — Semgrep must not scan its own rule
