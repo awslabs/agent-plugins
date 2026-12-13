@@ -1,31 +1,14 @@
-# Prebuilt Deploys and CI/CD
+# CI/CD
 
-`deploy --prebuilt` skips the server-side build and cannot be combined with `--filter`; with a backend, a directory upload adds the `migrations/` folder beside `amplify.jsonc`, and a zip must hold its own. For deploy-on-push prefer native git deploys (`app edit --git`: connecting points production at the production branch and preview at every other branch); GitHub Actions sign in with OIDC and `role-to-assume`.
+For deploy-on-push prefer native git deploys (`app edit --git`: connecting points production at the production branch and preview at every other branch); GitHub Actions sign in with OIDC and `role-to-assume`.
 
 ## Contents
 
-- [Prebuilt Asset Deployment](#prebuilt-asset-deployment)
 - [CI/CD Patterns](#cicd-patterns)
   - [Native git deploys (no CI required)](#native-git-deploys-no-ci-required)
   - [GitHub Actions](#github-actions)
 
-## Prebuilt Asset Deployment
-
-Skip the server-side build by deploying prebuilt assets. One artifact serves several environments only when its browser code has no per-environment values: browser variables, and a backend's URL and publishable key (Backend Rule 5), are fixed when it is built (below).
-
-```bash
-# Build locally with the app's deploy.build command, then deploy deploy.output_directory
-npx @aws-amplifygen3/adapter-nextjs  # Next.js: writes .amplify/ (`npm run build` alone does not)
-aws amplifygen3 deploy --prebuilt
-
-# Deploy from a specific zip file
-aws amplifygen3 deploy --prebuilt build.zip
-
-# Deploy from a path
-aws amplifygen3 deploy --prebuilt dist/build.zip -e production   # after the user confirms
-```
-
-With no value, `--prebuilt` zips the `deploy.output_directory` from `amplify.jsonc` and includes `amplify.jsonc` in the archive so the service can resolve integrations and route behaviors. With a value, it accepts a directory (zipped automatically) or a zip file, as a relative or absolute path. Prebuilt directory uploads always include `node_modules`: no server-side build reinstalls dependencies. With no build in the service, browser variables (`NEXT_PUBLIC_`, `VITE_`, `PUBLIC_`) keep the values your local build saw; the environment's variables reach only server code, at runtime. `--prebuilt` cannot be combined with `--filter` (the monorepo app-root flag). With a backend, a `--prebuilt` directory upload also carries `amplify.jsonc` with its `backend.auth`, and the `migrations/` folder beside `amplify.jsonc` unless the directory has a `migrations/` folder of its own. A zip file is uploaded as it is, so it needs `migrations/` at its root: a zip with no migrations at all is applied as a config-only deployment that runs none, and one that leaves out migrations the environment has already applied is refused. If `amplify.jsonc` has no `backend` block but the app still has a backend, a directory upload carries no `migrations/`, and deploy warns `<project>/migrations/ is not uploaded, because amplify.jsonc declares no backend, so this deploy applies none of its migrations`: add the `backend` block back to apply them.
+To deploy output you built yourself (`deploy --prebuilt`), see [deployment-prebuilt.md](deployment-prebuilt.md).
 
 ## CI/CD Patterns
 
@@ -94,4 +77,4 @@ The role needs a trust policy limited to this repository and branch, and a permi
 
 The job deploys the app its checkout's `amplify.jsonc` names, so commit the file: without it, `deploy` in CI exits `252` (`APP_NAME_NOT_CONFIRMED`) unless `--app` or `--yes` is passed, so pass `--app <name>`.
 
-For an app with no per-environment browser values, to build once and deploy the same artifact to several environments: run the app's `deploy.build` command (`npx @aws-amplifygen3/adapter-nextjs` for Next.js) in one job and upload `deploy.output_directory` with `actions/upload-artifact` (with `include-hidden-files: true` for `.amplify`: the action skips files in folders whose name starts with `.`); each later job assumes the CI role for its environment ([deployment-ci-role.md](deployment-ci-role.md)), checks out the repository (for `amplify.jsonc`), downloads the artifact and runs `aws amplifygen3 deploy --prebuilt -e staging`, then `-e production` in a job with a GitHub `environment:` approval gate. With a backend, the checkout also supplies the `migrations/` folder that `deploy --prebuilt` adds to the directory upload; such an app fits this pattern only when just server code calls the backend, since server code reads the environment's values at runtime. For any other app, deploy each environment from source, so the build service builds it with that environment's values, or build in each environment's job with the values saved as GitHub environment variables. A person reads a backend's URL and key with `aws amplifygen3 backend info -e <env> --output json` (`BackendUrl`, `PublishableKey`): the CI role cannot run it.
+For an app with no per-environment browser values ([prebuilt deploys](deployment-prebuilt.md)), to build once and deploy the same artifact to several environments: run the app's `deploy.build` command (`npx @aws-amplifygen3/adapter-nextjs` for Next.js) in one job and upload `deploy.output_directory` with `actions/upload-artifact` (with `include-hidden-files: true` for `.amplify`: the action skips files in folders whose name starts with `.`); each later job assumes the CI role for its environment ([deployment-ci-role.md](deployment-ci-role.md)), checks out the repository (for `amplify.jsonc`), downloads the artifact and runs `aws amplifygen3 deploy --prebuilt -e staging`, then `-e production` in a job with a GitHub `environment:` approval gate. With a backend, the checkout also supplies the `migrations/` folder that `deploy --prebuilt` adds to the directory upload; such an app fits this pattern only when just server code calls the backend, since server code reads the environment's values at runtime. For any other app, deploy each environment from source, so the build service builds it with that environment's values, or build in each environment's job with the values saved as GitHub environment variables. A person reads a backend's URL and key with `aws amplifygen3 backend info -e <env> --output json` (`BackendUrl`, `PublishableKey`): the CI role cannot run it.
