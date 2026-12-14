@@ -215,9 +215,9 @@ us-east-1 pricing:
 
 | Configuration                                 | Estimated Monthly Cost |
 | --------------------------------------------- | ---------------------- |
-| Dev web (1x t3.small + ALB)                   | ~$35-40                |
-| Dev worker (1x t3.small, no ALB)              | ~$15-20                |
-| Production web (4x t3.medium + ALB, Multi-AZ) | ~$150-200              |
+| Dev web (1x t3.small + ALB)                   | ~USD 35-40             |
+| Dev worker (1x t3.small, no ALB)              | ~USD 15-20             |
+| Production web (4x t3.medium + ALB, Multi-AZ) | ~USD 150-200           |
 
 Add RDS/Aurora costs separately if database is included.
 
