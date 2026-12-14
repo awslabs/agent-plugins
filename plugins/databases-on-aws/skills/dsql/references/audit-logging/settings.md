@@ -73,6 +73,8 @@ SELECT sys.reset_audit_config('app_user', 'dsql_audit.log');
 - **Per-role changes** apply to new connections. Sessions already open keep their settings.
 - **Baseline changes** also reach sessions already open: each one gets a one-time `OC002`
   error, then uses the new value.
+- Changes can take a few minutes to apply. If `SHOW` still returns the old value, wait and check
+  again from a new connection.
 
 ## Viewing Settings
 

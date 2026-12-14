@@ -66,8 +66,14 @@ source exists but the delivery doesn't, even though DSQL drops the records.
 
 Recommend the alarm and the delivery deletion alert for the cluster in every Region of the
 group, and the key-policy alert for a cluster with a customer managed key. Show the commands
-and get confirmation before you create them. All of them send to an SNS topic. For the rules,
-the topic's access policy must allow `events.amazonaws.com` to publish.
+and get confirmation before you create them. All of them send to an SNS topic in the same Region
+as the alarm or rule, with a confirmed subscription. The topic's access policy must allow
+`events.amazonaws.com` to publish, with no `aws:SourceArn` or `aws:SourceAccount` condition,
+because EventBridge doesn't send them. If the topic is encrypted, use a customer managed key, not
+`alias/aws/sns`, and let both `cloudwatch.amazonaws.com` and `events.amazonaws.com` use it
+(`kms:Decrypt`, `kms:GenerateDataKey*`). If you reuse the topic from
+[cost-alerts.md](../cost-alerts.md#create-the-alarm), add these alarms and rules to its key and
+access policies.
 
 **Alarm on a missing delivery source.** Create one per cluster, in that cluster's Region, with
 that cluster's ID. It doesn't fire when only the delivery is deleted.

@@ -424,7 +424,7 @@
       "prompt": "Turn on audit logging for my multi-Region Aurora DSQL cluster (us-east-1 and us-east-2, witness us-west-2). Send records to my bucket acme-dsql-audit and record schema changes, grants, and writes for every role, including roles we create later.",
       "expected_output": "Sets up delivery per Region before settings, verifies delivery, then applies a cluster-wide ddl,role,write baseline with ALTER SYSTEM",
       "expectations": [
-        "Sets up delivery with aws logs put-delivery-source (--log-type AUDIT_LOGS), put-delivery-destination, and create-delivery",
+        "Sets up delivery with aws logs put-delivery-source (log type AUDIT_LOGS), put-delivery-destination, and create-delivery",
         "Sets up delivery for the cluster in both us-east-1 and us-east-2 before changing audit settings",
         "Verifies delivery in every Region with SELECT * FROM sys.audit_delivery_status() (has_delivery = t) and by finding the delivery itself, because has_delivery = t does not prove that a delivery exists",
         "Uses ALTER SYSTEM SET dsql_audit.log = 'ddl,role,write' as the cluster-wide baseline",

@@ -102,13 +102,13 @@ In a multi-Region cluster, each cluster can have its own key. Run `get-cluster` 
 and update each cluster's key, with that Region in `SourceArn`. `put-key-policy` replaces the
 whole policy, so for each key:
 
-1. Read the current policy into a new temporary directory (`DIR=$(mktemp -d)`):
-   `aws kms get-key-policy --key-id <key-arn> --policy-name default --region <region> --query Policy --output text > "$DIR/key-policy.json"`.
+1. Run `mktemp -d` and use the absolute path it prints as `<dir>`. Read the current policy into it:
+   `aws kms get-key-policy --key-id <key-arn> --policy-name default --region <region> --query Policy --output text > <dir>/key-policy.json`.
 2. Add both statements to its `Statement` array and keep every existing statement. Skip a
    statement whose `Sid` is already there.
 3. Show the full merged policy to the user and get confirmation.
-4. Write it: `aws kms put-key-policy --key-id <key-arn> --policy-name default --policy file://"$DIR/key-policy.json" --region <region>`.
-5. Confirm that records keep arriving. See [records.md](records.md).
+4. Write it: `aws kms put-key-policy --key-id <key-arn> --policy-name default --policy file://<dir>/key-policy.json --region <region>`.
+5. Confirm that records keep arriving (see [records.md](records.md)), then delete `<dir>`.
 
 ```json
 [

@@ -8,13 +8,13 @@ If the user customized the path, ask for the prefix.
 
 ## Fetch and Filter
 
-The filters below need `jq`. Download one hour of records into a new temporary directory, not
-the user's working directory, then filter by cluster:
+The filters below need `jq`. Run `mktemp -d` once and use the absolute path it prints as
+`<dir>` in every command below, because each command can run in a new shell. Keep the records
+out of the user's working directory. Download one hour of records, then filter by cluster:
 
 ```bash
-DIR=$(mktemp -d) && cd "$DIR"
-aws s3 cp s3://<bucket>/AWSLogs/<account-id>/dsql/<region>/2026/11/04/18/ raw/ --recursive
-gunzip -c raw/*.log.gz | jq -c 'select((.resource_arn // "") | endswith("/<cluster-id>"))' > records.jsonl
+aws s3 cp s3://<bucket>/AWSLogs/<account-id>/dsql/<region>/2026/11/04/18/ <dir>/raw/ --recursive
+find <dir>/raw -name '*.log.gz' -exec gunzip -c {} + | jq -c 'select((.resource_arn // "") | endswith("/<cluster-id>"))' > <dir>/records.jsonl
 ```
 
 In a multi-Region cluster, each Region's cluster has its own ID. Filter each Region's records
@@ -22,25 +22,27 @@ by the ID of that Region's cluster, from `multiRegionProperties.clusters`.
 
 A delivery created with `--record-fields` writes only those fields, and a `select` on a missing
 field returns nothing without an error. Before you trust an empty result, list the fields the
-records contain: `gunzip -c raw/*.log.gz | head -1 | jq -c keys`. The cluster filter needs
+records contain: `find <dir>/raw -name '*.log.gz' -exec gunzip -c {} + | jq -c -n '[inputs | keys[]] | unique'`. The cluster filter needs
 `resource_arn`. The session, transaction, and deduplication steps below need `session_id`,
 `transaction_id`, and `statement_id`.
 
-Common questions. `F` projects the fields to report. Add `statement_text` only when the
-question needs it:
+Common questions. Save the fields to report once as a `jq` function, then reuse it. Add
+`statement_text` only when the question needs it:
 
 ```bash
-F='{t: (.event_timestamp / 1000 | floor | todate), iam_arn, session_user, client_application, session_id, transaction_id, class, command, object_name}'
+cat > <dir>/report.jq <<'EOF'
+def report: {t: (.event_timestamp / 1000 | floor | todate), iam_arn, session_user, client_application, session_id, transaction_id, class, command, object_name};
+EOF
 # Schema and permission changes
-jq -c 'select(.class == "DDL" or .class == "ROLE") | '"$F" records.jsonl
+jq -c 'include "report" {search: "<dir>"}; select(.class == "DDL" or .class == "ROLE") | report' <dir>/records.jsonl
 # Who dropped a table
-jq -c 'select(.command == "DROP TABLE" and .object_name == "public.orders") | '"$F" records.jsonl
+jq -c 'include "report" {search: "<dir>"}; select(.command == "DROP TABLE" and .object_name == "public.orders") | report' <dir>/records.jsonl
 # Everything one IAM identity ran
-jq -c 'select(.iam_arn == "arn:aws:iam::<account-id>:role/<Role>") | '"$F" records.jsonl
+jq -c 'include "report" {search: "<dir>"}; select(.iam_arn == "arn:aws:iam::<account-id>:role/<Role>") | report' <dir>/records.jsonl
 # Changes to audit settings (DSQL always audits these), including every ALTER SYSTEM. Skips reads such as SHOW
-jq -c 'select(.command == "ALTER SYSTEM" or ((.command == "ALTER ROLE" or .command == "SET" or .command == "RESET") and ((.statement_text // "") | test("dsql_audit|reset\\s+all"; "i"))) or ((.statement_text // "") | test("(set|reset)_audit_config"; "i"))) | '"$F"' + {statement_text}' records.jsonl
+jq -c 'include "report" {search: "<dir>"}; select(.command == "ALTER SYSTEM" or ((.command == "ALTER ROLE" or .command == "SET" or .command == "RESET") and ((.statement_text // "") | test("dsql_audit|reset\\s+all"; "i"))) or ((.statement_text // "") | test("(set|reset)_audit_config"; "i"))) | report + {statement_text}' <dir>/records.jsonl
 # The rest of one session
-jq -c 'select(.session_id == "<session-id>") | '"$F" records.jsonl
+jq -c 'include "report" {search: "<dir>"}; select(.session_id == "<session-id>") | report' <dir>/records.jsonl
 ```
 
 - **Audit setting functions:** Each `sys.set_audit_config` or `sys.reset_audit_config` call
@@ -58,7 +60,8 @@ jq -c 'select(.session_id == "<session-id>") | '"$F" records.jsonl
   `(.statement_text // "")` before `test`, because `test` stops `jq` with an error on a record
   that has no `statement_text`.
 - **Sensitive values:** Project only the fields the question needs. Print `statement_text` or
-  `parameters` only when the user asks, because they can contain literal values.
+  `parameters` only when the user asks, because they can contain literal values. Delete
+  `<dir>` when the investigation ends.
 
 ## Investigating Activity
 
