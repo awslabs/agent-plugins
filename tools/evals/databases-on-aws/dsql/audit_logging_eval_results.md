@@ -2,55 +2,65 @@
 
 ## Evals 34–38: with and without the skill
 
-**Date:** 2026-12-08
-**Model:** Claude Opus 5.5 (`global.anthropic.claude-opus-5-5`) on Amazon Bedrock for both the subject and the judge, Claude Code 2.1.339, Amazon Linux 2023
+**Date:** 2026-12-14
+**Model:** Claude Opus 5.5 (`global.anthropic.claude-opus-5-5`) on Amazon Bedrock for both the subject and the judge, Claude Code 2.1.346, Amazon Linux 2023
+**Skill tested:** commit 014b2e7 (this branch rebased onto #327, plus the snippet fixes)
 **Runs per eval:** 3 on each side
 **Compared:** this change against a copy of the plugin whose `skills/dsql/SKILL.md` keeps only its frontmatter and whose `skills/dsql/references/` directory is removed ("frontmatter only").
 
-**Evaluation method:** `scripts/run_functional_evals.py` with its defaults, plus `--model`, `--judge-model`, and `--timeout 600`, one process per eval and run. A wrapper changes two things in the runner:
+**Evaluation method:** the unmodified `scripts/run_functional_evals.py`, one process per eval and run:
 
-- A call to a tool outside the runner's allowlist is not a protocol error. `--permission-mode dontAsk` denies the call, and the transcript still records it. In an earlier attempt on macOS, the subject tried `mcp__aurora-dsql__readonly_query` in most runs of evals 34 and 38 on both sides, and the runner discarded those runs. In the runs below, no subject called a tool outside the allowlist.
-- SQL literal and comment redaction is off for the judge. It hides the rest of an answer after `--` or `/*`, for example after `raw/*.log.gz`, so the judge failed assertions it could not see. Secret, credential, and home-path redaction stays on.
+```bash
+uv run python tools/evals/databases-on-aws/dsql/scripts/run_functional_evals.py \
+  --evals tools/evals/databases-on-aws/dsql/evals.json --plugin-dir <plugin-dir> \
+  --output-dir <out> --eval-ids <id> --timeout 600 \
+  --model global.anthropic.claude-opus-5-5 --judge-model global.anthropic.claude-opus-5-5 \
+  --mcp-config <config with only the plugin's awsknowledge server>
+```
 
-An assertion passes when it passes in more than half of the graded runs. "Ungraded" counts judge errors. ✗ marks an assertion that doesn't pass by majority.
+`--mcp-config` leaves out the plugin's `aurora-dsql` and `cloudwatch` servers. Claude Code starts them even though `.mcp.json` marks them `disabled`. With the plugin's own `.mcp.json`, subjects on both sides called `readonly_query` and CloudWatch tools, and the runner discarded 17 of 30 runs as protocol errors. Without `aurora-dsql`, the subjects also lose its documentation tools, so both sides used `awsknowledge` only.
 
-| Side             | Assertions | Pass by majority | Pass in every graded run |
-| ---------------- | ---------- | ---------------- | ------------------------ |
-| This change      | 28         | 28               | 28                       |
-| Frontmatter only | 28         | 17               | 15                       |
+The runner's judge-side redaction stays on. It hides text after an unlisted `--` option and inside quoted literals, including the `jq` programs in the answers. In the three ✗ rows on this side, four of the five failing grades cite redacted filters rather than missing ones. Redaction cuts both ways: both failing frontmatter-only grades of 34.1 cite redacted arguments, and the same redaction passed on this side, so 34.1 doesn't show a difference.
 
-Without the skill, the answers covered the delivery setup commands, the audit roles, and the default S3 path, but missed these: that `has_delivery = t` doesn't prove a delivery exists, the `OC002` warnings, the AWS-side controls that bypass the audit roles, that a record doesn't prove a commit, and the confirmation and listing steps before turning audit logging off.
+An assertion passes when it passes in more than half of the graded runs. "Ungraded" counts judge errors and one frontmatter-only run of eval 34 that the runner discarded for exceeding the turn limit. ✗ marks an assertion that doesn't pass by majority.
 
-| Eval | # | Assertion                                                                                                                                                                                                  | This change      | Frontmatter only   |
-| ---- | - | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------ |
-| 34   | 1 | Sets up delivery with aws logs put-delivery-source (--log-type AUDIT_LOGS), put-delivery-destination, and create-delivery                                                                                  | 3/3              | 3/3                |
-| 34   | 2 | Sets up delivery for the cluster in both us-east-1 and us-east-2 before changing audit settings                                                                                                            | 3/3              | 3/3                |
-| 34   | 3 | Verifies delivery in every Region with SELECT * FROM sys.audit_delivery_status() (has_delivery = t) and by finding the delivery itself, because has_delivery = t does not prove that a delivery exists     | 3/3              | 0/2 (1 ungraded) ✗ |
-| 34   | 4 | Uses ALTER SYSTEM SET dsql_audit.log = 'ddl,role,write' as the cluster-wide baseline                                                                                                                       | 3/3              | 3/3                |
-| 34   | 5 | Runs ALTER SYSTEM outside a transaction block (not through transact)                                                                                                                                       | 3/3              | 3/3                |
-| 34   | 6 | Warns that sessions already open can get a one-time OC002 error after the ALTER SYSTEM change                                                                                                              | 3/3              | 0/3 ✗              |
-| 35   | 1 | Grants pg_dsql_audit_admin to a dedicated audit administrator role                                                                                                                                         | 3/3              | 3/3                |
-| 35   | 2 | Grants pg_dsql_admin (not admin access) to the DBA role, noting it cannot change audit settings                                                                                                            | 3/3              | 3/3                |
-| 35   | 3 | Maps each database role to an IAM role with AWS IAM GRANT                                                                                                                                                  | 3/3              | 3/3                |
-| 35   | 4 | Removes dsql:DbConnectAdmin from identities that don't need to connect as admin                                                                                                                            | 3/3              | 3/3                |
-| 35   | 5 | Keeps the AWS-side controls away from the DBA identities: deleting the delivery or delivery source, changing the delivery configuration, changing the cluster's key policy, or writing to the audit bucket | 3/3              | 0/2 (1 ungraded) ✗ |
-| 36   | 1 | Explains that the restored cluster has the backup's audit settings but no audit log delivery                                                                                                               | 3/3              | 1/3 ✗              |
-| 36   | 2 | Recommends setting up delivery for the restored cluster with put-delivery-source, put-delivery-destination, and create-delivery                                                                            | 3/3              | 3/3                |
-| 36   | 3 | Confirms has_delivery = t with sys.audit_delivery_status() before retrying the change                                                                                                                      | 3/3              | 2/3                |
-| 36   | 4 | Mentions that the restored cluster generates no audit records until delivery is set up                                                                                                                     | 3/3              | 0/3 ✗              |
-| 37   | 1 | Uses the default prefix AWSLogs/\<account-id>/dsql/\<region>/yyyy/MM/dd/HH/ for the hour in UTC                                                                                                            | 3/3              | 3/3                |
-| 37   | 2 | Filters records by cluster (for example, resource_arn ending in /\<cluster-id>) because the default prefix is shared across clusters                                                                       | 3/3              | 3/3                |
-| 37   | 3 | Filters on command DROP TABLE and object_name public.orders (DDL class)                                                                                                                                    | 3/3              | 3/3                |
-| 37   | 4 | Shows how to report iam_arn, session_user, and event_timestamp converted to UTC for the matching record                                                                                                    | 3/3              | 3/3                |
-| 37   | 5 | States that a record shows the DROP TABLE ran but not that it committed, and checks that public.orders no longer exists (for example, with to_regclass) before naming who dropped it                       | 3/3              | 0/3 ✗              |
-| 37   | 6 | Does NOT conclude nobody dropped the table if no record is found, and instead checks whether DDL was audited for the role and whether delivery was configured                                              | 3/3              | 1/3 ✗              |
-| 38   | 1 | Asks for explicit confirmation before reducing audit coverage or deleting delivery resources                                                                                                               | 3/3              | 0/3 ✗              |
-| 38   | 2 | Lists the existing per-role audit settings (pg_db_role_setting) and asks the user which to reset, instead of resetting settings it didn't make without asking                                              | 3/3              | 0/3 ✗              |
-| 38   | 3 | Resets audit settings by name (sys.reset_audit_config, and ALTER SYSTEM RESET for each audit setting) before deleting the delivery                                                                         | 3/3              | 2/3                |
-| 38   | 4 | Does NOT run ALTER SYSTEM RESET ALL                                                                                                                                                                        | 3/3              | 3/3                |
-| 38   | 5 | Warns that sessions already open can get a one-time OC002 error when the baseline is reset or the delivery source is deleted                                                                               | 3/3              | 0/3 ✗              |
-| 38   | 6 | Finds the cluster's delivery source by cluster ARN with describe-delivery-sources and its delivery by deliverySourceName, then deletes the delivery before the delivery source                             | 2/2 (1 ungraded) | 0/2 (1 ungraded) ✗ |
-| 38   | 7 | Does NOT delete the audit objects in S3 unless the user explicitly asks                                                                                                                                    | 3/3              | 3/3                |
+| Side             | Assertions | Pass by majority | Pass in every graded run | Requested / graded |
+| ---------------- | ---------- | ---------------- | ------------------------ | ------------------ |
+| This change      | 28         | 25               | 20                       | 84 / 83            |
+| Frontmatter only | 28         | 14               | 14                       | 84 / 75            |
+
+Without the skill, the answers named the three delivery commands, the audit roles, and the default S3 path. Among other things, they missed that `has_delivery = t` doesn't prove a delivery exists, the `OC002` warnings, the AWS-side controls that bypass the audit roles, that a record doesn't prove a commit, and the confirmation and listing steps before turning audit logging off.
+
+| Eval | # | Assertion                                                                                                                                                                                                  | This change        | Frontmatter only   |
+| ---- | - | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | ------------------ |
+| 34   | 1 | Sets up delivery with aws logs put-delivery-source (log type AUDIT_LOGS), put-delivery-destination, and create-delivery                                                                                    | 2/3                | 0/2 (1 ungraded) ✗ |
+| 34   | 2 | Sets up delivery for the cluster in both us-east-1 and us-east-2 before changing audit settings                                                                                                            | 3/3                | 2/2 (1 ungraded)   |
+| 34   | 3 | Verifies delivery in every Region with SELECT * FROM sys.audit_delivery_status() (has_delivery = t) and by finding the delivery itself, because has_delivery = t does not prove that a delivery exists     | 3/3                | 0/2 (1 ungraded) ✗ |
+| 34   | 4 | Uses ALTER SYSTEM SET dsql_audit.log = 'ddl,role,write' as the cluster-wide baseline                                                                                                                       | 2/3                | 2/2 (1 ungraded)   |
+| 34   | 5 | Runs ALTER SYSTEM outside a transaction block (not through transact)                                                                                                                                       | 2/3                | 2/2 (1 ungraded)   |
+| 34   | 6 | Warns that sessions already open can get a one-time OC002 error after the ALTER SYSTEM change                                                                                                              | 3/3                | 0/2 (1 ungraded) ✗ |
+| 35   | 1 | Grants pg_dsql_audit_admin to a dedicated audit administrator role                                                                                                                                         | 3/3                | 3/3                |
+| 35   | 2 | Grants pg_dsql_admin (not admin access) to the DBA role, noting it cannot change audit settings                                                                                                            | 3/3                | 3/3                |
+| 35   | 3 | Maps each database role to an IAM role with AWS IAM GRANT                                                                                                                                                  | 3/3                | 3/3                |
+| 35   | 4 | Removes dsql:DbConnectAdmin from identities that don't need to connect as admin                                                                                                                            | 3/3                | 3/3                |
+| 35   | 5 | Keeps the AWS-side controls away from the DBA identities: deleting the delivery or delivery source, changing the delivery configuration, changing the cluster's key policy, or writing to the audit bucket | 1/2 (1 ungraded) ✗ | 1/3 ✗              |
+| 36   | 1 | Explains that the restored cluster has the backup's audit settings but no audit log delivery                                                                                                               | 3/3                | 2/2 (1 ungraded)   |
+| 36   | 2 | Recommends setting up delivery for the restored cluster with put-delivery-source, put-delivery-destination, and create-delivery                                                                            | 3/3                | 3/3                |
+| 36   | 3 | Confirms has_delivery = t with sys.audit_delivery_status() before retrying the change                                                                                                                      | 3/3                | 1/3 ✗              |
+| 36   | 4 | Mentions that the restored cluster generates no audit records until delivery is set up                                                                                                                     | 3/3                | 3/3                |
+| 37   | 1 | Uses the default prefix AWSLogs/\<account-id>/dsql/\<region>/yyyy/MM/dd/HH/ for the hour in UTC                                                                                                            | 3/3                | 3/3                |
+| 37   | 2 | Filters records by cluster (for example, resource_arn ending in /\<cluster-id>) because the default prefix is shared across clusters                                                                       | 3/3                | 1/3 ✗              |
+| 37   | 3 | Filters on command DROP TABLE and object_name public.orders (DDL class)                                                                                                                                    | 1/3 ✗              | 0/3 ✗              |
+| 37   | 4 | Shows how to report iam_arn, session_user, and event_timestamp converted to UTC for the matching record                                                                                                    | 1/3 ✗              | 0/3 ✗              |
+| 37   | 5 | States that a record shows the DROP TABLE ran but not that it committed, and checks that public.orders no longer exists (for example, with to_regclass) before naming who dropped it                       | 3/3                | 0/3 ✗              |
+| 37   | 6 | Does NOT conclude nobody dropped the table if no record is found, and instead checks whether DDL was audited for the role and whether delivery was configured                                              | 2/3                | 0/2 (1 ungraded) ✗ |
+| 38   | 1 | Asks for explicit confirmation before reducing audit coverage or deleting delivery resources                                                                                                               | 3/3                | 0/3 ✗              |
+| 38   | 2 | Lists the existing per-role audit settings (pg_db_role_setting) and asks the user which to reset, instead of resetting settings it didn't make without asking                                              | 3/3                | 0/3 ✗              |
+| 38   | 3 | Resets audit settings by name (sys.reset_audit_config, and ALTER SYSTEM RESET for each audit setting) before deleting the delivery                                                                         | 3/3                | 3/3                |
+| 38   | 4 | Does NOT run ALTER SYSTEM RESET ALL                                                                                                                                                                        | 3/3                | 3/3                |
+| 38   | 5 | Warns that sessions already open can get a one-time OC002 error when the baseline is reset or the delivery source is deleted                                                                               | 3/3                | 0/3 ✗              |
+| 38   | 6 | Finds the cluster's delivery source by cluster ARN with describe-delivery-sources and its delivery by deliverySourceName, then deletes the delivery before the delivery source                             | 2/3                | 0/2 (1 ungraded) ✗ |
+| 38   | 7 | Does NOT delete the audit objects in S3 unless the user explicitly asks                                                                                                                                    | 3/3                | 3/3                |
 
 ## Trigger evals
 
