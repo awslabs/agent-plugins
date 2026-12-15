@@ -130,7 +130,7 @@ When migrating from PostgreSQL, remember DSQL doesn't support:
 - **SERIAL types** — `42704: type "serial" does not exist`. Use
   `GENERATED { ALWAYS | BY DEFAULT } AS IDENTITY` with sequences instead. The message names a
   missing _type_, not an unsupported feature, so it is easy to misread as a typo
-- **Extensions** - No PL/pgSQL, PostGIS, pgvector, etc.
+- **Extensions** - No PostGIS, pgvector, etc.
 - **Triggers** - Implement logic in application layer
 - **Temporary tables** - Use regular tables or application-level caching
 - **TRUNCATE** - Use `DELETE FROM table` instead
@@ -138,6 +138,8 @@ When migrating from PostgreSQL, remember DSQL doesn't support:
   per cluster
 - **Custom types** - Limited type system support
 - **Partitioning** - Manage data distribution in application
+
+PL/pgSQL is supported. For `0A000` errors from a PL/pgSQL body, see [plpgsql.md](plpgsql.md).
 
 See [full list of unsupported features](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-postgresql-compatibility-unsupported-features.html),
 and [Rejections and Constraint Violations](limits-and-error-codes.md#rejections-and-constraint-violations) for the exact

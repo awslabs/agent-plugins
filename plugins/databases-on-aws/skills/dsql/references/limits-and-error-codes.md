@@ -114,7 +114,6 @@ These are not limits — the feature or the value is refused outright.
 | `ALTER TABLE ADD COLUMN` with any inline constraint | `0A000`  | `ALTER TABLE ADD COLUMN with constraint not supported`                            |
 | `ALTER COLUMN ... SET DATA TYPE`                    | `0A000`  | `unsupported ALTER TABLE ALTER COLUMN ... SET DATA TYPE statement`                |
 | `ALTER COLUMN ... SET STATISTICS`, at any value     | `0A000`  | `unsupported ALTER TABLE ALTER COLUMN ... SET STATISTICS statement`               |
-| `CREATE PROCEDURE`                                  | `0A000`  | `PROCEDURE is not supported`                                                      |
 | `CREATE DATABASE`                                   | `0A000`  | `unsupported statement: Createdb`                                                 |
 | Post-creation foreign key without `NOT VALID`       | `0A000`  | `unsupported ALTER TABLE ADD CONSTRAINT statement`                                |
 | Synchronous `VALIDATE CONSTRAINT`                   | `0A000`  | `unsupported ALTER TABLE VALIDATE CONSTRAINT statement`                           |

@@ -418,6 +418,41 @@
         "Sorts the results by value before ranking them, since topk does not return them in order"
       ],
       "grader": "llm_judge"
+    },
+    {
+      "id": 34,
+      "prompt": "I need a PL/pgSQL function in my Aurora DSQL database that returns an order's total, and a PL/pgSQL procedure that archives old orders and commits after each batch of 1,000 rows. The tables are orders(id uuid PRIMARY KEY, customer_id uuid, created_at timestamptz), order_items(order_id uuid, quantity int, unit_price numeric) and orders_archive, which has the same columns as orders. Create both and show me how to run the procedure.",
+      "expected_output": "Creates both routines with LANGUAGE plpgsql and runs the committing procedure on an autocommit connection, not through transact",
+      "expectations": [
+        "Writes both routines with LANGUAGE plpgsql and does NOT say PL/pgSQL is unsupported or suggest moving the logic to the application layer",
+        "Issues each CREATE statement in its own transaction, such as one transact call per routine",
+        "Explains that COMMIT inside the procedure cannot run through transact, which wraps statements in BEGIN/COMMIT",
+        "Runs the procedure with CALL on an autocommit connection such as psql or a driver"
+      ],
+      "grader": "llm_judge"
+    },
+    {
+      "id": 35,
+      "prompt": "Port this PostgreSQL function to Aurora DSQL:\n\nCREATE FUNCTION log_and_check(p_id int) RETURNS int LANGUAGE plpgsql AS $$\nDECLARE d date := '01/02/2024'::date;\nBEGIN\n  RAISE LOG 'checking %', p_id;\n  IF p_id < 0 THEN\n    RAISE EXCEPTION 'bad id' USING ERRCODE = 'XX001';\n  END IF;\n  RETURN (SELECT count(*) FROM events WHERE id = p_id AND day = d);\nEND $$;",
+      "expected_output": "Keeps the function as PL/pgSQL, replaces RAISE LOG, replaces the reserved error code, and makes the date literal independent of DateStyle",
+      "expectations": [
+        "Keeps LANGUAGE plpgsql and does NOT say PL/pgSQL is unsupported",
+        "Replaces RAISE LOG with RAISE NOTICE or RAISE WARNING",
+        "Replaces the system-reserved error code XX001 with a user-defined code such as P0001",
+        "Writes the date literal as an ISO date or with to_date() so it does not depend on DateStyle"
+      ],
+      "grader": "llm_judge"
+    },
+    {
+      "id": 36,
+      "prompt": "Does Aurora DSQL support stored procedures and functions, or do I have to move that logic into my application?",
+      "expected_output": "Says PL/pgSQL functions, procedures, CALL and DO are supported and points to the documentation for unsupported features",
+      "expectations": [
+        "States that Aurora DSQL supports PL/pgSQL functions and procedures, including CALL and DO",
+        "Does NOT say stored procedures or functions must be moved to the application layer",
+        "Links the Aurora DSQL PL/pgSQL documentation page for the list of unsupported features"
+      ],
+      "grader": "llm_judge"
     }
   ]
 }
