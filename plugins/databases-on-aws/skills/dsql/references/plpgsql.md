@@ -1,8 +1,12 @@
 # PL/pgSQL
 
-Aurora DSQL supports PL/pgSQL functions, procedures, `CALL`, and `DO`. See
+Aurora DSQL supports PL/pgSQL functions, procedures, `CALL`, and `DO`. `LANGUAGE sql` procedures
+work too. See
 [PL/pgSQL in Aurora DSQL](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-plpgsql.html)
-for details and the full list of unsupported features.
+for details.
+
+`dsql_lint` versions before 0.2.23 report `LANGUAGE plpgsql`, `CREATE PROCEDURE`, and `DO` as
+unsupported. Those reports are wrong; the cluster accepts them.
 
 ## Running Through MCP
 
@@ -14,10 +18,16 @@ for details and the full list of unsupported features.
 
 ## Not Supported
 
+Each of these fails with `0A000` when the routine is created or the `DO` block runs.
+
+- `BEGIN ... EXCEPTION WHEN ... END` blocks aren't supported. Handle errors in the application.
+  `RAISE EXCEPTION` is supported.
+- Explicit cursors (`CURSOR`, `REFCURSOR`, `OPEN`, `FETCH`, `MOVE`, `CLOSE`, and `FOR ... IN cursor`
+  loops) aren't supported. Use a `FOR ... IN query` loop.
 - `RAISE LOG` and `RAISE DEBUG` aren't supported. Use `RAISE NOTICE` or `RAISE WARNING`.
 - System-reserved error codes in `RAISE` aren't supported. Use user-defined codes such as `P0001`.
-
-For other unsupported features, see the docs page above. Attempts to use them return `0A000`.
+- Triggers aren't supported. A `RETURNS trigger` function can be created, but `CREATE TRIGGER`
+  fails, so move trigger logic to the application.
 
 ## Known Behaviors
 

@@ -429,7 +429,7 @@ Mark functions used in index expressions IMMUTABLE — see
 - [ ] Keep `LANGUAGE plpgsql` functions, procedures, and `DO` blocks; check them against [plpgsql.md](../plpgsql.md)
 - [ ] Find all `UNLOGGED` → remove keyword
 - [ ] Find all `WITH (fillfactor=...)` → remove storage parameters
-- [ ] Find all `CREATE FUNCTION` → keep SQL-language bodies (`AS`, `RETURN`, `BEGIN ATOMIC`), else move to application layer
+- [ ] Find all `CREATE FUNCTION` → keep `LANGUAGE sql` and `LANGUAGE plpgsql` bodies; move other languages (`plperl`, `c`, ...) to the application layer
 - [ ] Audit roles/grants → remove passwords, map to IAM
 - [ ] Count schemas → consolidate if >10
 - [ ] Run `dsql_lint(fix=true)` — auto-strips COLLATE clauses from all string columns
