@@ -1,12 +1,12 @@
 ## Plugin Default Configuration
 
-The plugin ships with a documentation-only `.mcp.json` at the plugin root (no cluster endpoint, no `--allow-writes`). This means the MCP server provides DSQL documentation search, reading, and recommendations out of the box without requiring any cluster connection.
+The plugin includes `awsknowledge` for AWS documentation. The optional `aurora-dsql` server also provides DSQL documentation search and reading when started without a cluster endpoint.
 
-To enable database operations (queries, schema exploration, DDL, DML), users must update the plugin's `.mcp.json` with their cluster details.
+Codex, Copilot CLI, VS Code and Kiro load the portable package, which omits both `aurora-dsql` and `cloudwatch`. To use either one, register its command, arguments and environment in your client's MCP configuration. See the setup instructions for [Codex](platforms/codex.md) and [Kiro](platforms/kiro.md).
 
 ### Default Documentation-Only Config
 
-The plugin's `.mcp.json` is pre-configured as follows:
+Clients that read the Claude-format `.mcp.json` have this entry for `aurora-dsql`:
 
 ```json
 {
@@ -21,7 +21,7 @@ The plugin's `.mcp.json` is pre-configured as follows:
 }
 ```
 
-To upgrade to full database operations, add `--cluster_endpoint`, `--region`, `--database_user`, and optionally `--allow-writes` to the args array, and set `"disabled": false`.
+For database operations, add `--cluster_endpoint`, `--region` and `--database_user` to the server arguments. Add `--allow-writes` if writes are needed. In the Claude-format `.mcp.json` entry, also set `"disabled": false`.
 
 > **One cluster per instance.** `--cluster_endpoint` is a **startup** flag — a running server
 > serves exactly the one cluster it launched with. Pointing it at another cluster means editing
@@ -150,7 +150,7 @@ To enable it:
    read permissions — `cloudwatch:GetMetricData` and `cloudwatch:ListMetrics` (the actions the
    CloudWatch PromQL query path uses). The server uses the standard AWS credential chain, so
    `--profile` on the command line or `AWS_PROFILE` in `env` both work.
-2. Set `"disabled": false`.
+2. In clients that load the portable package, register the `cloudwatch` command, arguments and environment above in the client's MCP configuration. In clients that read the plugin's `.mcp.json`, set `"disabled": false` in its existing entry.
 
 **Region matters.** Each query must target the region where the cluster's metrics live (the
 cluster's own region). Set `AWS_REGION` to that region for the default, and/or pass `region`

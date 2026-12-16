@@ -42,10 +42,14 @@ repos:
     -   id: mixed-line-ending
     -   id: no-commit-to-branch
     -   id: pretty-format-json
+        # The vendored Agent Plugins schemas stay identical to the published ones, and
+        # tools/generate_agent_plugins_manifests.py owns the portable manifests.
         exclude: |
             (?x)^(
                 .*package-lock\.json|
-                \.kiro/settings/mcp\.json.*
+                \.kiro/settings/mcp\.json.*|
+                schemas/agent-plugins-(plugin|mcp)\.schema\.json|
+                plugins/[^/]+/(plugin|mcp)\.json
             )$
         args: [ --autofix ]
     -   id: trailing-whitespace

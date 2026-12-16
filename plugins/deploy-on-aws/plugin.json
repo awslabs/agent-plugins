@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "author": {
+    "name": "Amazon Web Services"
+  },
+  "description": "Deploy applications to AWS with architecture recommendations, cost estimates, and IaC deployment. Generate validated AWS architecture diagrams as draw.io XML.",
+  "homepage": "https://github.com/awslabs/agent-plugins",
+  "keywords": [
+    "aws",
+    "deploy",
+    "infrastructure",
+    "cdk",
+    "cloudformation",
+    "pricing",
+    "diagrams",
+    "draw.io",
+    "architecture"
+  ],
+  "license": "Apache-2.0",
+  "name": "deploy-on-aws",
+  "repository": "https://github.com/awslabs/agent-plugins",
+  "version": "1.4.2"
+}

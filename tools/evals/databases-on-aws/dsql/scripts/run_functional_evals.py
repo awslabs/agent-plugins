@@ -2180,6 +2180,30 @@ SENSITIVE_EXACT_KEYS = {
     "hmac",
     "sig",
 }
+# Login managers, desktops, and terminals export "session" metadata whose values
+# are not credentials (XDG_SESSION_CLASS=user, DESKTOP_SESSION=gnome, ...).
+# Treating them as secrets would scrub ordinary words such as "user" out of
+# every artifact, so these exact names are exempt from environment redaction.
+# The name heuristic still applies to everything else, including any variable
+# that ends in TOKEN, SECRET, or PASSWORD.
+SESSION_METADATA_ENVIRONMENT_KEYS = {
+    "DBUS_SESSION_BUS_ADDRESS",
+    "DESKTOP_SESSION",
+    "GDMSESSION",
+    "GNOME_DESKTOP_SESSION_ID",
+    "ITERM_SESSION_ID",
+    "KDE_SESSION_UID",
+    "KDE_SESSION_VERSION",
+    "KONSOLE_DBUS_SESSION",
+    "SESSION_MANAGER",
+    "TERM_SESSION_ID",
+    "WT_SESSION",
+    "XDG_SESSION_CLASS",
+    "XDG_SESSION_DESKTOP",
+    "XDG_SESSION_ID",
+    "XDG_SESSION_PATH",
+    "XDG_SESSION_TYPE",
+}
 SENSITIVE_NORMALIZED_TOKENS = (
     "apikey",
     "authorization",
@@ -2591,6 +2615,7 @@ def _environment_secret_values() -> set[str]:
         for name, environment_value in os.environ.items()
         if (
             len(environment_value) >= 4
+            and name not in SESSION_METADATA_ENVIRONMENT_KEYS
             and (
                 _is_sensitive_key(name)
                 or name in {
