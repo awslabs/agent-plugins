@@ -10,6 +10,9 @@ useDefault = true
 # Global allowlist patterns
 [allowlist]
 description = "Global allowlist"
+# The aws-amplify skill's local development stack accepts any SigV4 credentials,
+# and its curl examples use the placeholder `--user local:local`: not a secret.
+regexes = ['''^"?local:local"?$''']
 paths = [
     '''\.gitleaksignore$''',
     '''\.gitleaks-baseline\.json$''',

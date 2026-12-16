@@ -1,29 +1,31 @@
 # AWS Amplify Plugin
 
-Build full-stack apps with AWS Amplify Gen 2 using guided, phased workflows.
+Deploy and host websites and web apps on AWS with AWS Amplify Gen 3, and build their backend.
 
 ## Overview
 
-This plugin orchestrates AWS Amplify Gen 2 development through SOP-driven phases:
+The plugin's skill guides the agent through AWS Amplify Gen 3, which you drive with the
+`aws amplifygen3` commands in the AWS CLI:
 
-1. **Backend** - Create auth, data models, storage, and functions in the `amplify/` directory
-2. **Sandbox** - Deploy to a sandbox environment for testing
-3. **Frontend** - Connect your frontend framework to the Amplify backend
-4. **Production** - Deploy to production via CI/CD
+- **Hosting:** deploy a static site or a server-rendered app (React, Next.js, Nuxt, Astro,
+  SvelteKit, Vue, Vite) and get a shareable URL
+- **Environments and deploys:** environments, Git, pull request and GitHub Actions deploys,
+  rollback and gradual rollouts
+- **Configuration:** environment variables, secrets, custom domains, logs, the firewall, VPC
+  access and employee-only environments
+- **Backend:** managed Postgres, sign-in, row level security, migrations and a local stack
 
-Only applicable phases are executed based on your request.
+Projects that use AWS Amplify Gen 2 (`amplify/backend.ts`, `npx ampx`) get Gen 2 answers.
 
 ## Skills
 
-| Skill              | Description                                                                                                           |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| `amplify-workflow` | Orchestrates phased Amplify Gen 2 workflows with prerequisite validation, plan confirmation, and SOP-driven execution |
+| Skill         | Description                                                                            |
+| ------------- | -------------------------------------------------------------------------------------- |
+| `aws-amplify` | Deploys, hosts and operates web apps with AWS Amplify Gen 3, and covers Gen 2 projects |
 
 ## MCP Servers
 
-| Server    | Description                                                 |
-| --------- | ----------------------------------------------------------- |
-| `aws-mcp` | AWS documentation and SOP retrieval via `mcp-proxy-for-aws` |
+None. The skill works with or without an MCP server.
 
 ## Installation
 
@@ -34,25 +36,24 @@ Only applicable phases are executed based on your request.
 
 ## Examples
 
-- "Build me a task management app with Amplify"
-- "Add authentication to my Amplify backend"
-- "Add a storage bucket for file uploads"
-- "Deploy my Amplify app to sandbox"
-- "Connect my React frontend to the Amplify backend"
+- "Deploy my React app to AWS"
+- "Host this Next.js site and give me a URL I can share"
+- "Add sign-up and a per-user notes table to my app"
+- "Set up a preview deploy for every pull request"
+- "Why does my deployed site return a 403?"
 
 ## Prerequisites
 
-- Node.js >= 18
-- npm
-- AWS CLI with configured credentials
+- AWS CLI v2, the latest version (`aws amplifygen3` is part of it), with credentials for the account
+  to deploy to
+- Node.js 22 or later (22.12 or later for an app with a backend)
+- Docker or Finch, for the local backend
 
 ## Files
 
-- `skills/amplify-workflow/SKILL.md` - Main workflow orchestrator
-- `skills/amplify-workflow/references/backend.md` - Backend phase instructions
-- `skills/amplify-workflow/references/deploy.md` - Sandbox and production deployment
-- `skills/amplify-workflow/references/frontend.md` - Frontend integration and testing
-- `skills/amplify-workflow/scripts/prereq-check.sh` - Prerequisite validation script
+- `skills/aws-amplify/SKILL.md` - When to use the skill, its rules, and which reference to read
+- `skills/aws-amplify/references/` - One topic per file: hosting, environments, deploys,
+  domains, logs, the backend, and Gen 2
 
 ## License
 

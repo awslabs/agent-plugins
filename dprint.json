@@ -3,7 +3,8 @@
   "excludes": [
     "**/node_modules/**",
     "**/.git/**",
-    "**/dist/**"
+    "**/dist/**",
+    "plugins/aws-amplify/skills/aws-amplify/**"
   ],
   "indentWidth": 2,
   "json": {

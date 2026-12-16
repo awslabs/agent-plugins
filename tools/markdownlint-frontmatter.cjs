@@ -28,6 +28,7 @@ function loadAllowedProperties() {
     "user-invocable",
     "disable-model-invocation",
     "license",
+    "compatibility",
     "metadata",
   ]);
 
@@ -46,6 +47,41 @@ function loadAllowedProperties() {
 }
 
 const ALLOWED_PROPERTIES = loadAllowedProperties();
+
+// Check common non-string YAML values on direct children of a block mapping.
+// Other YAML forms (e.g. block lists and aliases) require a full parser.
+function nonStringMetadataLine(lines) {
+  const start = lines.findIndex((line) => /^metadata:/.test(line));
+  if (start < 0 || /^metadata:[ \t]*\[/.test(lines[start])) {
+    return start;
+  }
+
+  let entryIndent;
+  for (const [offset, line] of lines.slice(start + 1).entries()) {
+    const content = line.trimStart();
+    if (!content || content.startsWith("#")) {
+      continue;
+    }
+    const indent = line.length - content.length;
+    if (indent === 0) {
+      break;
+    }
+    entryIndent ??= indent;
+    if (indent !== entryIndent) {
+      continue; // Includes the contents of a block scalar.
+    }
+
+    const pair = content.match(/^[\w-]+:[ \t]+(.*)$/);
+    if (pair) {
+      const value = pair[1].replace(/[ \t]+#.*$/, "").trimEnd();
+      const scalar = /^(?:true|false|null|~|[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)$/;
+      if (value.startsWith("[") || value.startsWith("{") || scalar.test(value)) {
+        return start + 1 + offset;
+      }
+    }
+  }
+  return -1;
+}
 
 module.exports = {
   names: ["skill-frontmatter", "SKILL002"],
@@ -181,6 +217,15 @@ module.exports = {
           context: "XML tag in description",
         });
       }
+    }
+
+    const metadataLine = nonStringMetadataLine(frontMatterLines);
+    if (metadataLine >= 0) {
+      onError({
+        lineNumber: metadataLine + 1,
+        detail: "Metadata must map keys to strings. Quote numbers and booleans and write tag lists as comma-separated text.",
+        context: "Non-string metadata value",
+      });
     }
 
     // Check for non-spec frontmatter properties

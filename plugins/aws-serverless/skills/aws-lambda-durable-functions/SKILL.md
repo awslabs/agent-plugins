@@ -194,7 +194,7 @@ When implementing or modifying tests for durable functions, ALWAYS verify:
 
 **Write access is enabled by default.** The plugin ships with `--allow-write` in `.mcp.json`, so the MCP server can create projects, generate IaC, and deploy on behalf of the user.
 
-Access to sensitive data (like Lambda and API Gateway logs) is **not** enabled by default. To grant it, add `--allow-sensitive-data-access` to `.mcp.json`.
+Access to sensitive data (like Lambda and API Gateway logs) is **not** enabled by default. To enable it in a local plugin checkout, add `--allow-sensitive-data-access` to the server's arguments in `.mcp.json`. For portable clients, run `mise run generate:agent-plugins` from the repository root before reinstalling the plugin.
 
 ## Resources
 

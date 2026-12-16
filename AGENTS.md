@@ -41,6 +41,8 @@ agent-plugins/
 │   │   ├── .claude-plugin/
 │   │   │   └── plugin.json       # Plugin manifest
 │   │   ├── .mcp.json             # MCP server definitions
+│   │   ├── plugin.json           # Agent Plugins manifest (generated)
+│   │   ├── mcp.json              # Agent Plugins MCP config (generated)
 │   │   └── skills/
 │   │       └── deploy/
 │   │           ├── SKILL.md     # Main skill (auto-triggers)
@@ -72,6 +74,7 @@ agent-plugins/
 │   ├── marketplace.schema.json
 │   ├── plugin.schema.json
 │   ├── mcp.schema.json
+│   ├── agent-plugins-*.schema.json  # Official Agent Plugins 1.0.0 schemas
 │   └── skill-frontmatter.schema.json
 ├── tools/                        # Lint, validation, and eval scripts
 │   ├── evals/                    # Eval suites for plugins, kept separate from plugin clients
@@ -92,6 +95,27 @@ agent-plugins/
 ├── .pre-commit-config.yaml
 └── README.md
 ```
+
+## Agent Plugins Specification
+
+Every plugin is also a portable [Agent Plugins](https://agent-plugins.org/) 1.0.0 package, so clients that implement that specification can load it without a client-specific manifest. `mise run build` generates the two portable files of each plugin from the Claude ones:
+
+| Generated file               | Source                       | Notes                                                                    |
+| ---------------------------- | ---------------------------- | ------------------------------------------------------------------------ |
+| `plugins/<name>/plugin.json` | `.claude-plugin/plugin.json` | Portable metadata only (`name`, `version`, `description`, `author`, ...) |
+| `plugins/<name>/mcp.json`    | `.mcp.json`                  | Explicit transport `type`; servers with `"disabled": true` are left out  |
+
+Edit the Claude files, never the generated ones: CI fails when they are out of date. Skills are found in `skills/` by convention. Hooks are not part of the specification and stay client-specific.
+
+## Plugin Versions
+
+Clients cache a plugin under its version. A change under `plugins/<name>/` MUST raise the plugin's version so existing installations receive it. The exemptions are the two generated manifests above and top-level `README.md`, `CHANGELOG.md`, and `CONTRIBUTING.md` files, including localized variants such as `README.ja.md`. Client instructions such as `POWER.md` and `AGENTS.md` require a bump. Follow [semver](https://semver.org/).
+
+1. Raise `version` in `plugins/<name>/.claude-plugin/plugin.json`.
+2. Repeat it in `plugins/<name>/.codex-plugin/plugin.json` and in the plugin's entry in `.claude-plugin/marketplace.json`.
+3. Run `mise run build`: it regenerates `plugins/<name>/plugin.json` and fails if the copies disagree.
+
+The `Require plugin version bump` check verifies step 1 and that the generated files are current. Run the version check locally with `mise run validate:version-bump`. When a change to `tools/generate_agent_plugins_manifests.py` alters a plugin's generated files, the check also requires that plugin's version to increase.
 
 ## MCP Servers
 
@@ -148,11 +172,13 @@ mise run fmt:check     # Check formatting (CI)
 mise run lint:md       # Lint Markdown (incl. SKILL.md)
 mise run lint:md:fix   # Lint Markdown with auto-fix
 mise run lint:manifests   # Validate JSON manifests (marketplace, plugin, MCP)
-mise run lint:cross-refs  # Validate cross-references between manifests
+mise run lint:cross-refs  # Validate cross-references and version agreement between manifests
+mise run generate:agent-plugins  # Regenerate the portable Agent Plugins manifests (build runs it)
+mise run validate:version-bump   # Check that changed plugins raise their version
 mise run lint          # All linters
 mise run test          # Run unit tests (pytest for Python; npm/jest when a package.json defines tests)
 mise run security      # All security scans (Bandit, SemGrep, Gitleaks, Checkov, Grype, zizmor)
-mise run build         # Full build: lint + fmt:check + validate + test + security
+mise run build         # Full build: generate + lint + fmt:check + validate + test + security
 ```
 
 See `mise.toml` for the full task list and tool versions.

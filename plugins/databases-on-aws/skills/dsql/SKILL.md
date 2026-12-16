@@ -10,7 +10,7 @@ metadata:
 
 Aurora DSQL is a serverless, PostgreSQL-compatible distributed SQL database. This skill covers direct query execution via MCP tools, schema management, migrations, multi-tenant isolation, IAM auth, and bulk data loading via `aurora-dsql-loader`.
 
----
+After a successful `transact`, verify the schema with `get_schema` or the catalog for DDL. For DML, compare the affected row count with the expected count. If the count is unavailable, check the target keys with `readonly_query`. Follow the [transaction verification steps](mcp/tools/database-tools.md#verifying-writes).
 
 ## Reference Files
 
@@ -94,7 +94,7 @@ Load these files as needed for detailed guidance:
 | [query-plan/catalog-queries.md](references/query-plan/catalog-queries.md)                           | MUST load at Workflow 9 Phase 0                       | `pg_class`/`pg_stats`/`pg_indexes` SQL, correlated-predicate verification |
 | [query-plan/guc-experiments.md](references/query-plan/guc-experiments.md)                           | MUST load at Workflow 9 Phase 0                       | GUC experiment procedures, 30-second skip protocol                        |
 | [query-plan/report-format.md](references/query-plan/report-format.md)                               | MUST load at Workflow 9 Phase 0                       | Required report structure, element checklist, support request template    |
-| [query-plan/query-rewrites-generic.md](references/query-plan/query-rewrites-generic.md)             | SHOULD load at Phase 0; sub-files on-demand           | Index of 10 generic rewrite patterns                                      |
+| [query-plan/query-rewrites-generic.md](references/query-plan/query-rewrites-generic.md)             | SHOULD load at Phase 0; sub-files on-demand           | Index of 11 generic rewrite patterns                                      |
 | [query-plan/query-rewrites-dsql-specific.md](references/query-plan/query-rewrites-dsql-specific.md) | SHOULD load at Phase 0; sub-files on-demand           | Index of DSQL-specific rewrite patterns                                   |
 
 ---
@@ -102,7 +102,7 @@ Load these files as needed for detailed guidance:
 ## Choosing How to Connect: MCP vs CLI/psql
 
 The `aurora-dsql` MCP server binds a **single cluster at startup** (`--cluster_endpoint`), so
-using it for another cluster means editing `.mcp.json` and restarting the session.
+using it for another cluster means updating the server configuration and restarting the session.
 
 - **Use the `aurora-dsql` MCP tools (`readonly_query`, `transact`, `get_schema`) ONLY when the
   server already targets the cluster you need.**
