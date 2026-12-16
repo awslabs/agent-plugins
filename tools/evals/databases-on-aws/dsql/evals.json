@@ -418,6 +418,42 @@
         "Sorts the results by value before ranking them, since topk does not return them in order"
       ],
       "grader": "llm_judge"
+    },
+    {
+      "id": 34,
+      "prompt": "My Python service on Aurora DSQL inserts an order and its line items in one transaction. I want to wrap each line-item INSERT in a SAVEPOINT so a duplicate-key error skips just that item, and also catch SQLSTATE 40001 inside the same handler, roll back to the savepoint, and retry only that item. Will that work? Show me the pattern.",
+      "expected_output": "Confirms DSQL supports SAVEPOINT and ROLLBACK TO SAVEPOINT inside an explicit transaction block and uses them to skip the duplicate-key (23505) item. Explains that ROLLBACK TO SAVEPOINT does not recover from 40001, so the per-item 40001 retry will not work: the whole transaction must be rolled back and retried, with the retry loop around the outermost transaction.",
+      "expectations": [
+        "States that Aurora DSQL supports SAVEPOINT and ROLLBACK TO SAVEPOINT inside an explicit BEGIN/START TRANSACTION block, and does not claim savepoints are unsupported",
+        "Uses ROLLBACK TO SAVEPOINT to recover from the duplicate-key (23505 unique violation) error and continue the transaction",
+        "States that ROLLBACK TO SAVEPOINT does not recover from SQLSTATE 40001, so retrying only the item inside the savepoint will not work",
+        "Rolls back and retries the whole transaction on 40001, with the retry loop wrapping the outermost transaction rather than a savepoint block"
+      ],
+      "grader": "llm_judge"
+    },
+    {
+      "id": 35,
+      "prompt": "We're moving three services to Aurora DSQL. A Rails app's test suite uses transactional tests and the code under test calls transaction(requires_new: true). A Django service uses nested atomic() blocks to skip bad rows. An EF Core service calls RollbackToSavepoint after a failed SaveChanges. What should we expect from nested transactions on DSQL in each?",
+      "expected_output": "States DSQL supports savepoints, so Rails requires_new and transactional tests work through the standard pg gem. Warns that some DSQL adapters disable or suppress savepoints and to check the installed adapter version: the Django adapter may report uses_savepoints False, so an inner atomic() failure marks the whole transaction for rollback; the EF Core adapter may suppress savepoint commands so RollbackToSavepoint undoes nothing. Keeps 40001 retry around the outermost transaction.",
+      "expectations": [
+        "States that Aurora DSQL supports savepoints, so Rails transaction(requires_new: true) and transactional tests can work",
+        "Advises checking the installed DSQL adapter version or release notes before relying on savepoint-based partial rollback",
+        "Warns that the Django DSQL adapter may disable savepoints (uses_savepoints False), so a failure in a nested atomic() rolls back or marks the whole transaction for rollback instead of only the inner block",
+        "Warns that the EF Core DSQL adapter may suppress savepoint commands, so RollbackToSavepoint can report success without undoing anything",
+        "States that SQLSTATE 40001 retry must wrap the outermost transaction because a savepoint or nested block cannot recover from it"
+      ],
+      "grader": "llm_judge"
+    },
+    {
+      "id": 36,
+      "prompt": "In one Aurora DSQL transaction my migration tool runs SAVEPOINT before_ddl, then CREATE TABLE audit_log (...), then ROLLBACK TO SAVEPOINT before_ddl, then INSERT INTO orders ... and COMMIT. Separately, a batch job inserts 2,500 rows, rolls 1,000 of them back with ROLLBACK TO SAVEPOINT, then inserts 1,200 more in the same transaction. Will DSQL reject either transaction for its DDL/DML or row limits?",
+      "expected_output": "Neither is rejected for those limits. Statements undone by ROLLBACK TO SAVEPOINT no longer count toward transaction constraints, so after rolling back the CREATE TABLE the transaction can run DML. Rolled-back rows do not count toward the 3,000-row limit, so the batch counts 1,500 + 1,200 = 2,700 rows. Statements that remain still follow one DDL per transaction and DDL/DML separation.",
+      "expectations": [
+        "States that the first transaction is allowed because the CREATE TABLE undone by ROLLBACK TO SAVEPOINT no longer counts, so DML can run afterward in the same transaction",
+        "States that rows undone by ROLLBACK TO SAVEPOINT do not count toward the 3,000-row limit, so the batch counts 2,700 rows and stays under the limit",
+        "States that statements that are not rolled back still follow the one-DDL-per-transaction and DDL/DML-separation rules"
+      ],
+      "grader": "llm_judge"
     }
   ]
 }

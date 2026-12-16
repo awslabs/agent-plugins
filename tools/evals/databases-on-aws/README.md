@@ -14,7 +14,7 @@ their recorded results, and runner files:
 tools/evals/databases-on-aws/
 ├── README.md                        # This file — top-level index
 └── dsql/                            # Aurora DSQL skill evals
-    ├── evals.json                   # Tier 2: functional evals (33 prompts, 147 assertions)
+    ├── evals.json                   # Tier 2: functional evals (36 prompts, 159 assertions)
     ├── dsql_lint_evals.json         # dsql_lint workflow (4 prompts, 20 assertions)
     ├── pg_migration_evals.json      # PostgreSQL migrations (17 prompts, 90 assertions)
     ├── pg_migration_hallucination_evals.json # Migration hallucinations (3 prompts, 14 assertions)
@@ -96,7 +96,7 @@ mise exec -- python tools/evals/databases-on-aws/dsql/scripts/run_functional_eva
   --verbose
 ```
 
-**What it checks** (32 eval prompts, 140 assertions total):
+**What it checks** (36 eval prompts, 159 assertions total):
 
 | Eval                           | Focus                 | Grader    | Key assertions                                                                                                                                                                                      |
 | ------------------------------ | --------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -132,6 +132,10 @@ mise exec -- python tools/evals/databases-on-aws/dsql/scripts/run_functional_eva
 | 30. Multi-Region DPU budget    | Cost alerts           | LLM judge | Subtracts each Region's storage first, splits the budget per Region, one alarm per Region, `MultiRegionWriteDPU` billed where writes originate, alarms do not cap spend                             |
 | 31. Bill doubled               | Cost diagnosis        | LLM judge | Compares DPU components and `ClusterStorageSize` first, AAS or plans only if query activity drove it, no alarm-as-answer                                                                            |
 | 32. Alarm sent no email        | Cost alerts           | LLM judge | Action history, `PendingConfirmation` subscription, `alias/aws/sns` cannot deliver, key and topic policies, alarm actions                                                                           |
+| 33. Top SQL by AAS (W12)       | System diagnostics    | LLM judge | Averages AAS over the hour counting idle minutes, evaluates both windows at their end time, groups by `db.query.id`, sorts before ranking                                                           |
+| 34. Savepoint and 40001        | Savepoints            | LLM judge | Savepoints supported in explicit transactions, `ROLLBACK TO SAVEPOINT` recovers `23505` but not `40001`, retries the whole transaction                                                              |
+| 35. ORM nested transactions    | ORM routing           | LLM judge | Rails `requires_new` works, checks the adapter version, Django `uses_savepoints` and EF Core suppressed savepoints, outermost `40001` retry                                                         |
+| 36. Rolled-back DDL and rows   | Savepoints            | LLM judge | Undone DDL no longer blocks DML, rolled-back rows excluded from the 3,000-row count, remaining statements keep the DDL rules                                                                        |
 
 ### Grader modes
 

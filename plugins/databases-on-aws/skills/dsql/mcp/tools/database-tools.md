@@ -73,6 +73,7 @@ See [input-validation.md](input-validation.md) for the required pattern.
 **Behavior:**
 
 - Automatically wraps statements in BEGIN/COMMIT
+- Rejects caller-supplied transaction control (`BEGIN`, `COMMIT`, `SAVEPOINT`)
 - Rolls back on any error
 - All statements execute atomically
 
