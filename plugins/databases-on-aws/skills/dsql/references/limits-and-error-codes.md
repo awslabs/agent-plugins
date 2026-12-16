@@ -31,7 +31,7 @@ _limits_, which are only observable at run time.
 
 | Limit                               | Value                                                             | SQLSTATE | Message                                                                                                              |
 | ----------------------------------- | ----------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
-| Row modifications per transaction   | 3,000                                                             | `54000`  | `transaction row limit exceeded`                                                                                     |
+| Row modifications per transaction   | 3,000; rows undone by `ROLLBACK TO SAVEPOINT` do not count        | `54000`  | `transaction row limit exceeded`                                                                                     |
 | Transaction size                    | 10 MiB, incl. per-row and per-index overhead (see below)          | `54000`  | `transaction size limit 10mb exceeded`, with `DETAIL: Current transaction size <n>mb > 10mb`                         |
 | Transaction age                     | 5 minutes                                                         | `54000`  | `transaction age limit of 300s exceeded`, with `DETAIL: Current transaction age <n>s exceeds 300s`                   |
 | Query temp space                    | 128 MiB; docs give `53200` and other text                         | `54000`  | `query requires more than allowed temp space of 131072 KB to execute`                                                |
@@ -128,6 +128,8 @@ These mislead in practice:
 - **`25P02` masks the real error.** It is the code an agent sees most often, because anything
   that keeps issuing statements after a failure inside a transaction block gets it in place of
   the original cause. Read the _first_ error in the transaction, not the last.
+  If a savepoint precedes the failure, `ROLLBACK TO SAVEPOINT` clears the aborted state — except
+  after `40001`, which needs a full `ROLLBACK` and retry.
 - **An oversized protocol message closes the connection with no error message.** The client sees
   only `SSL SYSCALL error: EOF detected`, which is indistinguishable from a transient network
   fault, so a naive retry resends the same oversized statement forever. Treat an EOF on the first
