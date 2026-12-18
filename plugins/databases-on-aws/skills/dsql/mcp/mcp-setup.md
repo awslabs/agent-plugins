@@ -152,6 +152,12 @@ To enable it:
    `--profile` on the command line or `AWS_PROFILE` in `env` both work.
 2. In clients that load the portable package, register the `cloudwatch` command, arguments and environment above in the client's MCP configuration. In clients that read the plugin's `.mcp.json`, set `"disabled": false` in its existing entry.
 
+**Workflow 14 (Statement Statistics) uses the same server.** It reads statement statistics with
+the same PromQL tools and cluster DPU totals with `get_metric_data`. It also reads the
+normalized SQL text from CloudWatch Logs with `execute_log_insights_query` and
+`get_logs_insight_query_results`, so the profile also needs `logs:StartQuery` and `logs:GetQueryResults` on the log group
+`arn:aws:logs:REGION:ACCOUNT_ID:log-group:/aws/dsql/normalized-sql-text:*`.
+
 **Region matters.** Each query must target the region where the cluster's metrics live (the
 cluster's own region). Set `AWS_REGION` to that region for the default, and/or pass `region`
 explicitly on each tool call — the PromQL tools accept a per-call `region`, so one running server
@@ -160,7 +166,7 @@ PromQL — check the [supported Regions](https://docs.aws.amazon.com/AmazonCloud
 
 **Restart after enabling.** MCP tools are registered when the session starts. If you enable
 the server (or fix its config) mid-session, its tools (`execute_promql_range_query`,
-`get_promql_label_values`, `get_metric_data`, …) will **not** become callable until you
+`get_promql_label_values`, `get_metric_data`, `execute_log_insights_query`, …) will **not** become callable until you
 restart the coding assistant — even though `claude mcp list` may already show it as
 "Connected". A server that shows Connected but whose tools return "No such tool available" is
 the classic symptom of this: restart the session to pick them up.

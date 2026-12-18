@@ -70,19 +70,19 @@ Load these sibling files as needed:
 
 The primary metric is `db.active_sessions.avg` — the average number of sessions actively executing or waiting at a given instant. DSQL samples only sessions that have an open transaction.
 
-**Normalized SQL and AAS interpretation:** All SQL in the metric is normalized (parameterized). The `db.query.normalized_text` label groups all executions of the same query shape. A query with high AAS indicates it is executing frequently and/or concurrently across many sessions. A single slow query can only contribute at most 1 AAS — high AAS always means high concurrency or high call frequency, not a single slow execution. This skill cannot currently distinguish frequency from per-execution cost.
+**Normalized SQL and AAS interpretation:** All SQL in the metric is normalized (parameterized). The `db.query.normalized_text` label groups all executions of the same query shape. A query with high AAS indicates it is executing frequently and/or concurrently across many sessions. A single slow query can only contribute at most 1 AAS — high AAS always means high concurrency or high call frequency, not a single slow execution. AAS cannot distinguish frequency from per-execution cost; for per-statement calls, mean latency, and DPUs, use statement statistics ([statement-workflow.md](statement-workflow.md), Workflow 14).
 
-| Label                                 | Purpose                                                        |
-| ------------------------------------- | -------------------------------------------------------------- |
-| `db.wait.event`                       | Which wait the session is in (OnCpu, ClientRead, Commit, etc.) |
-| `db.wait.class`                       | Broader class of the wait event (`class:oncpu`, `class:io`, …) |
-| `db.query.normalized_text`            | SQL fingerprint — groups identical query shapes                |
-| `db.query.id`                         | Correlates with DSQL `EXPLAIN` Query Identifier                |
-| `application.name`                    | Client application identifier (only when the client sets it)   |
-| `aws.auroradsql.session.role.arn`     | IAM role used for the connection                               |
-| `db.session.state`                    | Session state (active, idle in transaction)                    |
-| `@resource.aws.auroradsql.cluster_id` | Cluster identifier for filtering                               |
-| `@resource.cloud.resource_id`         | Full cluster ARN                                               |
+| Label                                 | Purpose                                                          |
+| ------------------------------------- | ---------------------------------------------------------------- |
+| `db.wait.event`                       | Which wait the session is in (OnCpu, ClientRead, Commit, etc.)   |
+| `db.wait.class`                       | Broader class of the wait event (`class:oncpu`, `class:io`, …)   |
+| `db.query.normalized_text`            | SQL fingerprint — groups identical query shapes                  |
+| `db.query.id`                         | Matches the DSQL `EXPLAIN` Query Identifier only for literal SQL |
+| `application.name`                    | Client application identifier (only when the client sets it)     |
+| `aws.auroradsql.session.role.arn`     | IAM role used for the connection                                 |
+| `db.session.state`                    | Session state (active, idle in transaction)                      |
+| `@resource.aws.auroradsql.cluster_id` | Cluster identifier for filtering                                 |
+| `@resource.cloud.resource_id`         | Full cluster ARN                                                 |
 
 ---
 
@@ -154,7 +154,7 @@ execute_promql_range_query(
 
 **Critical rules:**
 
-- **MUST** include `db.query.id` in grouping — stable identifier for Workflow 9 handoff
+- **MUST** include `db.query.id` in grouping — stable metric identifier; for the Workflow 9 handoff, match the plan by normalized text when the IDs differ (parameterized SQL)
 - **MUST** average over the window as in Phase 1 (`[1h]) / 60` for an hour) and pass `time` as the
   window's end — a plain instant query returns only the latest one-minute sample
 - **MUST** sort results by value before presenting a top-N — CloudWatch returns `topk` unordered
