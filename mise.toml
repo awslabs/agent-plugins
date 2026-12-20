@@ -10,17 +10,17 @@ min_version = "2026.2.4"
 SEMGREP_RULES = "tools/semgrep/rules-vendored.yaml"
 
 [tools]
-uv = "0.10"
-node = "24"
-"npm:markdownlint-cli2" = "0.17"
+uv = "0.14"
+node = "26"
+"npm:markdownlint-cli2" = "0.25"
 "npm:ajv-cli" = "5"
-"npm:dprint" = "0.51"
+"npm:dprint" = "0.67"
 "pipx:pre-commit" = "4"
 "pipx:bandit[sarif]" = "1"
 "pipx:checkov" = "3"
-"pipx:semgrep" = "1.151.0"
-"grype" = "0.107.1"
-"gitleaks" = "8.30.0"
+"pipx:semgrep" = "1.190.0"
+grype = "0.124.0"
+gitleaks = "8.30.1"
 
 # ==================
 # ROOT LEVEL TASKS
