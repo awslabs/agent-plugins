@@ -8,6 +8,9 @@ skills in `skills/`. For every plugin with a Claude manifest this writes:
 - plugins/<name>/mcp.json     from .mcp.json, with the servers that the portable
                               format can express
 
+For marketplace plugins, also copy the Claude version into the existing Codex
+manifest and Claude marketplace entry. Keep their client-specific fields.
+
 `mise run build` runs it. Edit the Claude files, never the generated ones.
 """
 
@@ -170,40 +173,65 @@ def read_json(path):
     """The JSON object in a file. Exits, naming the file, when there is none."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except ValueError as error:  # not JSON, or not UTF-8
+    except (OSError, ValueError) as error:
         sys.exit(f"{path.relative_to(ROOT)}: {error}")
     if not isinstance(data, dict):
         sys.exit(f"{path.relative_to(ROOT)}: expected a JSON object")
     return data
 
 
-def write_json(path, payload):
-    # Sorted keys and two spaces, which `dprint check` leaves alone. Not ASCII-escaped:
-    # dprint rejects the escape of a character outside the Basic Multilingual Plane.
-    text = json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False)
+def write_json(path, payload, *, sort_keys=True):
+    # Sort generated files but keep the key order of hand-maintained manifests.
+    # dprint rejects escaped characters outside the Basic Multilingual Plane.
+    text = json.dumps(payload, indent=2, sort_keys=sort_keys, ensure_ascii=False)
     path.write_bytes((text + "\n").encode("utf-8"))
+
+
+def version_updates(versions):
+    """Collect changes to existing manifests without writing partial updates."""
+    marketplace_path = ROOT / ".claude-plugin" / "marketplace.json"
+    marketplace = read_json(marketplace_path)
+    updates = {}
+    for entry in marketplace["plugins"]:
+        name = entry["name"]
+        version = versions.get(name)
+        if not isinstance(version, str) or not version:
+            sys.exit(f"{name}: missing Claude plugin version")
+
+        if entry.get("version") != version:
+            entry["version"] = version
+            updates[marketplace_path] = marketplace
+
+        # Claude and Codex have separate catalogs. A plugin may be Claude-only.
+        codex_path = ROOT / "plugins" / name / ".codex-plugin" / "plugin.json"
+        if codex_path.is_file():
+            codex = read_json(codex_path)
+            if codex.get("version") != version:
+                codex["version"] = version
+                updates[codex_path] = codex
+    return updates
 
 
 def main():
     manifests = sorted(ROOT.glob("plugins/*/.claude-plugin/plugin.json"))
+    versions = {}
+    portable = {}
     for claude_manifest in manifests:
         plugin_dir = claude_manifest.parents[1]
         claude = read_json(claude_manifest)
+        versions[plugin_dir.name] = claude.get("version")
         if claude.get("mcpServers", "./.mcp.json") != "./.mcp.json":
             sys.exit(
                 f"{claude_manifest.relative_to(ROOT)}: declare MCP servers in "
                 ".mcp.json, the file that the portable mcp.json is generated from"
             )
-        write_json(plugin_dir / "plugin.json", portable_manifest(claude))
+        portable[plugin_dir / "plugin.json"] = portable_manifest(claude)
 
         claude_mcp = plugin_dir / ".mcp.json"
         mcp = None
         if claude_mcp.is_file():
             mcp = portable_mcp(read_json(claude_mcp), plugin_dir.name)
-        if mcp:
-            write_json(plugin_dir / "mcp.json", mcp)
-        else:
-            (plugin_dir / "mcp.json").unlink(missing_ok=True)
+        portable[plugin_dir / "mcp.json"] = mcp
 
     # A plugin removed without its generated files would stay a loadable package.
     generated = [*ROOT.glob("plugins/*/plugin.json"), *ROOT.glob("plugins/*/mcp.json")]
@@ -216,6 +244,16 @@ def main():
         sys.exit(
             f"{', '.join(orphans)}: delete, there is no Claude manifest to generate from"
         )
+
+    # Finish reading all inputs before writing or removing any files.
+    updates = version_updates(versions)
+    for path, payload in portable.items():
+        if payload is None:
+            path.unlink(missing_ok=True)
+        else:
+            write_json(path, payload)
+    for path, payload in updates.items():
+        write_json(path, payload, sort_keys=False)
     print(f"Generated Agent Plugins manifests for {len(manifests)} plugins.")
 
 

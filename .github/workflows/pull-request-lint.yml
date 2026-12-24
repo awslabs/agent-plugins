@@ -102,8 +102,8 @@ jobs:
       - name: Check that the generated manifests are current
         run: |
           mise run generate:agent-plugins
-          git add --all plugins
-          if ! git diff --cached --exit-code -- plugins; then
-            echo "::error::The generated plugin.json or mcp.json files are out of date. Run 'mise run build' and commit the result."
+          git add --all plugins .claude-plugin/marketplace.json
+          if ! git diff --cached --exit-code -- plugins .claude-plugin/marketplace.json; then
+            echo "::error::Plugin manifests or marketplace versions are out of date. Run 'mise run build' and commit the result."
             exit 1
           fi
