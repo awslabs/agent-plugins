@@ -53,8 +53,9 @@ plugin picker and you can install any of the local AWS plugins from there.
 ### Codex manifest versions
 
 Follow [Plugin Versions](#plugin-versions) to update a release. The generator
-updates only `version` in each existing Codex manifest. Keep editing Codex-specific
-fields such as `interface` and `hooks` in that manifest.
+updates only `version` in each existing Codex manifest. It does not create a
+Codex manifest for a Claude-only plugin. Edit Codex-specific fields such as
+`interface` and `hooks` directly in the Codex manifest.
 
 ## Agent Plugins Manifests
 
@@ -91,7 +92,7 @@ For plugin authors this means:
 Clients cache an installed plugin under its version. Changes under `plugins/<name>/` require a version bump, including edits to client instructions such as `POWER.md` and `AGENTS.md`. The exemptions are the two generated manifests and top-level `README.md`, `CHANGELOG.md`, and `CONTRIBUTING.md` files, including localized variants such as `README.ja.md`.
 
 1. Raise `version` in `plugins/<name>/.claude-plugin/plugin.json` following [semantic versioning](https://semver.org/).
-2. Run `mise run generate:agent-plugins` or `mise run build`. This regenerates `plugins/<name>/plugin.json` and copies the version into `plugins/<name>/.codex-plugin/plugin.json` and the plugin's entry in `.claude-plugin/marketplace.json`.
+2. Run `mise run generate:agent-plugins` or `mise run build`. This regenerates `plugins/<name>/plugin.json` and copies the version into `plugins/<name>/.codex-plugin/plugin.json` (if present) and the plugin's entry in `.claude-plugin/marketplace.json`.
 3. Commit the updated manifests together.
 
 If you change the portable manifest generator, raise the version of every plugin whose generated files change.

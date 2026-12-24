@@ -31,8 +31,8 @@ DOCS = re.compile(r"(?:README|CHANGELOG|CONTRIBUTING)(?:\.[\w-]+)?\.md", re.IGNO
 SEMVER = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?")
 FIX = (
     'Raise "version" in {manifest} (patch for fixes, minor for new functionality, '
-    "major for breaking changes), then run `mise run build`, which names the other "
-    "files that repeat the version."
+    "major for breaking changes), then run `mise run build` to sync the other "
+    "manifests and commit the updated files."
 )
 
 

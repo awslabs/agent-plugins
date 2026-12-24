@@ -112,7 +112,7 @@ Edit the Claude files, never the generated ones: CI fails when they are out of d
 Clients cache a plugin under its version. A change under `plugins/<name>/` MUST raise the plugin's version so existing installations receive it. The exemptions are the two generated manifests above and top-level `README.md`, `CHANGELOG.md`, and `CONTRIBUTING.md` files, including localized variants such as `README.ja.md`. Client instructions such as `POWER.md` and `AGENTS.md` require a bump. Follow [semver](https://semver.org/).
 
 1. Raise `version` in `plugins/<name>/.claude-plugin/plugin.json`.
-2. Run `mise run generate:agent-plugins` or the full `mise run build`. This regenerates `plugins/<name>/plugin.json` and copies the version into `plugins/<name>/.codex-plugin/plugin.json` and the matching entry in `.claude-plugin/marketplace.json`.
+2. Run `mise run generate:agent-plugins` or the full `mise run build`. This regenerates `plugins/<name>/plugin.json` and copies the version into `plugins/<name>/.codex-plugin/plugin.json` (if present) and the matching entry in `.claude-plugin/marketplace.json`.
 3. Commit the updated manifests together.
 
 The `Require plugin version bump` check verifies step 1 and that the generated files are current. Run the version check locally with `mise run validate:version-bump`. When a change to `tools/generate_agent_plugins_manifests.py` alters a plugin's generated files, the check also requires that plugin's version to increase.
