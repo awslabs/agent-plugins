@@ -111,7 +111,7 @@ run = [
 # ============
 
 [tasks."generate:agent-plugins"]
-description = "Generate the portable Agent Plugins manifests (plugin.json, mcp.json) from the Claude ones"
+description = "Generate portable manifests and sync Codex and marketplace versions from Claude manifests"
 run = "uv run tools/generate_agent_plugins_manifests.py"
 
 # =============

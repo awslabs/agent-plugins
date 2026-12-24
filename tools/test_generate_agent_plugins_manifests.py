@@ -176,6 +176,9 @@ def write(root, path, payload):
 
 def test_main_writes_current_files_and_removes_stale_ones(tmp_path, monkeypatch):
     monkeypatch.setattr(generator, "ROOT", tmp_path)
+    marketplace = tmp_path / ".claude-plugin" / "marketplace.json"
+    marketplace.parent.mkdir()
+    marketplace.write_text('{"plugins": []}')
     write(
         tmp_path,
         "demo/.claude-plugin/plugin.json",
@@ -197,6 +200,50 @@ def test_main_writes_current_files_and_removes_stale_ones(tmp_path, monkeypatch)
     assert list(mcp["mcpServers"]) == ["on"]  # nosec B101
     assert (plugins / "plain/plugin.json").is_file()  # nosec B101
     assert not (plugins / "plain/mcp.json").exists()  # nosec B101
+
+
+def test_main_syncs_only_versions_and_is_idempotent(tmp_path, monkeypatch):
+    monkeypatch.setattr(generator, "ROOT", tmp_path)
+    marketplace = tmp_path / ".claude-plugin" / "marketplace.json"
+    marketplace.parent.mkdir()
+    entries = [
+        {"name": "second", "version": "2.0.0", "category": "data"},
+        {"name": "first", "version": "1.0.0"},
+    ]
+    catalog = {"metadata": {"version": "9.0.0"}, "plugins": entries}
+    marketplace.write_text(json.dumps(catalog))
+    versions = {"first": "1.1.0", "second": "2.0.1"}
+    expected = {}
+    for entry in entries:
+        name = entry["name"]
+        claude = {"name": name, "version": versions[name]}
+        write(tmp_path, f"{name}/.claude-plugin/plugin.json", claude)
+        codex = {
+            "name": name,
+            "version": entry["version"],
+            "interface": {"displayName": name.title()},
+            "hooks": "./hooks/hooks.json",
+        }
+        write(tmp_path, f"{name}/.codex-plugin/plugin.json", codex)
+        expected[name] = {**codex, "version": versions[name]}
+        entry["version"] = versions[name]
+
+    generator.main()
+
+    assert json.loads(marketplace.read_text()) == catalog  # nosec B101
+    for name, manifest in expected.items():
+        plugin = tmp_path / "plugins" / name
+        codex = plugin / ".codex-plugin" / "plugin.json"
+        assert json.loads(codex.read_text()) == manifest  # nosec B101
+        portable = json.loads((plugin / "plugin.json").read_text())
+        assert portable["version"] == versions[name]  # nosec B101
+
+    def snapshot():
+        return {p: p.read_bytes() for p in tmp_path.rglob("*.json")}
+
+    first_run = snapshot()
+    generator.main()
+    assert snapshot() == first_run  # nosec B101
 
 
 @pytest.mark.parametrize(

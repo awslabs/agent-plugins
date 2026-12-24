@@ -8,6 +8,9 @@ skills in `skills/`. For every plugin with a Claude manifest this writes:
 - plugins/<name>/mcp.json     from .mcp.json, with the servers that the portable
                               format can express
 
+For marketplace plugins, also copy the Claude version into the existing Codex
+manifest and Claude marketplace entry. Keep their client-specific fields.
+
 `mise run build` runs it. Edit the Claude files, never the generated ones.
 """
 
@@ -177,18 +180,44 @@ def read_json(path):
     return data
 
 
-def write_json(path, payload):
+def write_json(path, payload, *, sort_keys=True):
     # Sorted keys and two spaces, which `dprint check` leaves alone. Not ASCII-escaped:
     # dprint rejects the escape of a character outside the Basic Multilingual Plane.
-    text = json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False)
+    text = json.dumps(payload, indent=2, sort_keys=sort_keys, ensure_ascii=False)
     path.write_bytes((text + "\n").encode("utf-8"))
+
+
+def sync_versions(versions):
+    """Update only the version fields in the two hand-maintained manifests."""
+    marketplace_path = ROOT / ".claude-plugin" / "marketplace.json"
+    marketplace = read_json(marketplace_path)
+    changed = False
+    for entry in marketplace["plugins"]:
+        name = entry["name"]
+        version = versions.get(name)
+        if not isinstance(version, str) or not version:
+            sys.exit(f"{name}: missing Claude plugin version")
+
+        codex_path = ROOT / "plugins" / name / ".codex-plugin" / "plugin.json"
+        codex = read_json(codex_path)
+        if codex.get("version") != version:
+            codex["version"] = version
+            write_json(codex_path, codex, sort_keys=False)
+        if entry.get("version") != version:
+            entry["version"] = version
+            changed = True
+
+    if changed:
+        write_json(marketplace_path, marketplace, sort_keys=False)
 
 
 def main():
     manifests = sorted(ROOT.glob("plugins/*/.claude-plugin/plugin.json"))
+    versions = {}
     for claude_manifest in manifests:
         plugin_dir = claude_manifest.parents[1]
         claude = read_json(claude_manifest)
+        versions[plugin_dir.name] = claude.get("version")
         if claude.get("mcpServers", "./.mcp.json") != "./.mcp.json":
             sys.exit(
                 f"{claude_manifest.relative_to(ROOT)}: declare MCP servers in "
@@ -216,6 +245,7 @@ def main():
         sys.exit(
             f"{', '.join(orphans)}: delete, there is no Claude manifest to generate from"
         )
+    sync_versions(versions)
     print(f"Generated Agent Plugins manifests for {len(manifests)} plugins.")
 
 
