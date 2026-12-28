@@ -20,14 +20,14 @@ Complete workflow for diagnosing DSQL query plan performance issues. Produces a 
 
 Enter this workflow if **ANY** of these signals are present:
 
-| Signal                                                | Examples                                                                      |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------- |
-| User provides SQL + mentions performance/speed/cost   | "this query takes 8 seconds", "too slow", "optimize this", "make this faster" |
-| User mentions DPU cost or resource consumption        | "high DPU", "query cost is too high", "read DPU seems excessive"              |
-| User asks about a plan choice or scan type            | "why is it doing a full scan?", "why not use the index?"                      |
-| User pastes EXPLAIN / EXPLAIN ANALYZE output          | Raw plan text in the message                                                  |
-| User references a Query ID and asks about performance | "query abc-123 is slow"                                                       |
-| User says "reassess" / "re-run" / "I added the index" | Reassessment re-entry — re-runs Phase 1–2 and appends an Addendum per Phase 4 |
+| Signal                                                          | Examples                                                                                          |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| User provides SQL + mentions performance/speed/cost             | "this query takes 8 seconds", "too slow", "optimize this", "make this faster"                     |
+| User mentions DPU cost or resource consumption of a named query | "this query has high DPU", "this query costs too much", "read DPU of this SELECT seems excessive" |
+| User asks about a plan choice or scan type                      | "why is it doing a full scan?", "why not use the index?"                                          |
+| User pastes EXPLAIN / EXPLAIN ANALYZE output                    | Raw plan text in the message                                                                      |
+| User references a Query ID and asks about performance           | "query abc-123 is slow"                                                                           |
+| User says "reassess" / "re-run" / "I added the index"           | Reassessment re-entry — re-runs Phase 1–2 and appends an Addendum per Phase 4                     |
 
 ---
 
@@ -53,7 +53,7 @@ Before entering the workflow, confirm the query targets DSQL:
 | User pastes plan output + asks to fix/optimize             | Full workflow: Phase 0 → 1 (re-capture fresh plan) → 2 → 3 → 4                                                                                         |
 | User pastes plan output + asks what it means (educational) | Full workflow: Phase 0 → 1 (re-capture fresh plan) → 2 → 3 → 4. The report is the explanation — do not produce a shorter conversational answer instead |
 | Execution time >30s detected at Phase 1                    | Phase 3 skips experiments per guc-experiments.md                                                                                                       |
-| User says "reassess" or equivalent                         | Re-run Phase 1–2, append Addendum to existing report                                                                                                   |
+| User says "reassess" or equivalent                         | Re-run Phase 1–2, append Addendum to existing report (if a Workflow 14 report is also open, ask which one)                                             |
 
 ---
 
