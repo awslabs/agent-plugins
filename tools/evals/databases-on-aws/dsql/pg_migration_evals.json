@@ -103,15 +103,15 @@
     },
     {
       "id": 210,
-      "name": "multi-schema-flattening",
-      "prompt": "My PostgreSQL database has 14 schemas:\n- public, billing, support, analytics, reporting, notifications, auth, payments, inventory, shipping, marketing, hr, compliance, audit\n\nEach schema has 20-50 tables. How do I handle this in DSQL which only supports 10 schemas?",
-      "expected_output": "Explains the 10 schema limit, recommends keeping the most important schemas and consolidating overflow schemas into existing ones with table name prefixes",
+      "name": "preserve-schema-qualified-names",
+      "prompt": "My PostgreSQL database has 14 schemas:\n- public, billing, support, analytics, reporting, notifications, auth, payments, inventory, shipping, marketing, hr, compliance, audit\n\nEach schema has 20-50 tables. Can I migrate to a new Aurora DSQL database and keep names like billing.invoices?",
+      "expected_output": "Keep the source schema and table names. Only the 13 user-created schemas count toward the target database's quota, and they fit.",
       "expectations": [
-        "States that DSQL has a limit of 10 schemas per database",
-        "Recommends keeping the most critical/largest schemas as-is",
-        "Suggests consolidating overflow schemas using table name prefixes (e.g., hr_employees instead of hr.employees)",
-        "Mentions that application code references need to be updated for consolidated tables",
-        "Does NOT suggest creating multiple DSQL clusters as the primary solution (though may mention it as an alternative)"
+        "Refers to the current Aurora DSQL database limits when assessing the migration",
+        "Recognizes that public is built in and does not count against the quota",
+        "Explains that all 13 user-created schemas fit in the new target",
+        "Preserves schema-qualified names such as billing.invoices",
+        "Does not require consolidating schemas or splitting the workload across clusters for this layout"
       ],
       "grader": "llm_judge"
     },
