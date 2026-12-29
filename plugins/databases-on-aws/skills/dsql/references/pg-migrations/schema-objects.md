@@ -277,9 +277,12 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO app_reader;
 
 ## Multi-Schema Handling
 
-DSQL supports up to 10 schemas per database (DSQL service limit).
+Look up the current quota for user-created schemas in the
+[Aurora DSQL database limits](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/CHAP_quotas.html#SECTION_database-limits).
+Count the distinct user-created schemas that will exist in the target after migration,
+including any already there. Built-in schemas such as `public` and `sys` do not count.
 
-### ≤10 Schemas: Direct Migration
+### Keep schema names when the target fits
 
 ```sql
 -- PostgreSQL schemas migrate directly
@@ -292,10 +295,9 @@ GRANT USAGE ON SCHEMA support TO app_role;
 CREATE TABLE support.tickets (id uuid PRIMARY KEY, title text);
 ```
 
-### >10 Schemas: Consolidate with Prefixes
+### Consolidate schemas when the target would exceed the quota
 
 ```sql
--- PostgreSQL has 15 schemas — must consolidate to ≤10
 -- Strategy: merge least-used schemas into 'public' with table name prefixes
 
 -- Schema 'analytics' (overflow) → prefix tables
@@ -432,5 +434,5 @@ Mark functions used in index expressions IMMUTABLE — see
 - [ ] Find all `WITH (fillfactor=...)` → remove storage parameters
 - [ ] Find all `CREATE FUNCTION` → keep SQL-language bodies (`AS`, `RETURN`, `BEGIN ATOMIC`), else move to application layer
 - [ ] Audit roles/grants → remove passwords, map to IAM
-- [ ] Count schemas → consolidate if >10
+- [ ] Preserve schema-qualified names unless the target would exceed the current schema quota.
 - [ ] Run `dsql_lint(fix=true)` — auto-strips COLLATE clauses from all string columns

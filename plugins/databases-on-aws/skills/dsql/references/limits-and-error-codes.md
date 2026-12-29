@@ -36,7 +36,7 @@ _limits_, which are only observable at run time.
 | Transaction age                     | 5 minutes                                                         | `54000`  | `transaction age limit of 300s exceeded`, with `DETAIL: Current transaction age <n>s exceeds 300s`                   |
 | Query temp space                    | 128 MiB; docs give `53200` and other text                         | `54000`  | `query requires more than allowed temp space of 131072 KB to execute`                                                |
 | Extended statistics per table       | 5                                                                 | `54000`  | `more than 5 extended statistics per table are not allowed`                                                          |
-| Schemas per database                | 10, excluding `public` and `sys`                                  | `54000`  | `more than 10 schemas not allowed`                                                                                   |
+| User-created schemas per database   | [Current quota][schema-quota] (excludes `public` and `sys`)       | `54000`  | `creating more than <n> schemas is not allowed`                                                                      |
 | Indexes per table                   | 24, counting every index — see below                              | `54000`  | `more than 24 indexes per table are not allowed`                                                                     |
 | Primary key or index key size       | ~1,981 bytes observed; docs say 1 KiB                             | `54000`  | `key size too large`                                                                                                 |
 | Declared key size                   | 2,000 bytes, rejected at DDL time                                 | `54000`  | `key size greater than 2000 bytes not supported`                                                                     |
@@ -53,6 +53,8 @@ _limits_, which are only observable at run time.
 | Columns per table, with primary key | 256 accepted, 257 rejected; message names an _index_              | `54011`  | `cannot use more than 256 columns in an index`                                                                       |
 | Extended-statistics target          | 100                                                               | `22023`  | `statistics target <n> exceeds maximum allowed value of 100`                                                         |
 | `numeric` precision                 | 1,000                                                             | `22023`  | `NUMERIC precision <n> must be between 1 and 1000`                                                                   |
+
+[schema-quota]: https://docs.aws.amazon.com/aurora-dsql/latest/userguide/CHAP_quotas.html#SECTION_database-limits
 
 Several of these behave in ways the limit alone does not convey:
 
