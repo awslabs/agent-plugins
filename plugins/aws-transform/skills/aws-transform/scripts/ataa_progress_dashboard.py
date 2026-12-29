@@ -45,6 +45,9 @@ RUNNING_STEP_STATUSES = frozenset({"IN_PROGRESS", "PENDING_HUMAN_INPUT"})
 POLL_SECONDS = 60
 RELOAD_SECONDS = 60
 MAX_CONSECUTIVE_FAILURES = 20
+PROFILE_SELECTION_REQUIRED = "PROFILE_SELECTION_REQUIRED"
+SAVED_SIGN_IN_FILE = Path.home() / ".aws-transform-mcp" / "config.json"
+MCP_SERVER_REJECTS_SAVED_SIGN_IN = sys.platform == "win32"
 TEMPLATE = Path(__file__).with_name("ataa_progress_dashboard.template.html").read_text(encoding="utf-8")
 REFRESH_TAG = f'<meta http-equiv="refresh" content="{RELOAD_SECONDS}" />'
 HOST = "127.0.0.1"
@@ -475,10 +478,11 @@ def mcp_server_parameters(aws_profile):
 
 
 class ToolCallFailed(Exception):
-    def __init__(self, error):
-        """Keep the error object of a failed MCP tool call."""
+    def __init__(self, error, regions=()):
+        """Keep the error object of a failed MCP tool call and the AWS regions it offers."""
         super().__init__(error.get("message") or error.get("code") or "MCP tool call failed")
         self.error = error
+        self.regions = list(regions)
 
 
 def tool_data(result):
@@ -489,7 +493,8 @@ def tool_data(result):
     envelope = (result.structured_content or {}).get("result") or json.loads(result.content[0].text)
     payload = json.loads(envelope["content"][0]["text"])
     if envelope.get("isError") or not payload.get("success"):
-        raise ToolCallFailed(payload.get("error") or {})
+        regions = [item.get("region") for item in payload.get("availableRegions") or [] if item.get("region")]
+        raise ToolCallFailed(payload.get("error") or {}, regions)
     return payload.get("data")
 
 
@@ -503,18 +508,20 @@ def is_missing_file(error):
 
 
 class TransformClient:
-    def __init__(self, workspace_id, job_id, server):
-        """Remember the job every tool call is scoped to and how to start the AWS Transform MCP server."""
+    def __init__(self, workspace_id, job_id, server, aws_region=None):
+        """Remember the job every tool call is scoped to, how to start the AWS Transform MCP server and its region."""
         self.job_id = job_id
         self.scope = {"workspaceId": workspace_id, "jobId": job_id}
         self._server = server
+        self._aws_region = aws_region
+        self._region = None
         self._session = None
         self._session_stack = None
         self._connector_id = None
         self.step_status = None
 
     async def connect(self):
-        """Start a fresh MCP server, which loads the saved sign-in, and open the job; retried after a failed read."""
+        """Start a fresh MCP server, which loads the saved sign-in, select the region kept in this run again, and open the job; retried after a failed read."""
         await self.close()
         stack = contextlib.AsyncExitStack()
         try:
@@ -527,7 +534,12 @@ class TransformClient:
                 await stack.aclose()
             return
         self._session, self._session_stack = session, stack
+        if MCP_SERVER_REJECTS_SAVED_SIGN_IN:
+            with contextlib.suppress(Exception):
+                await self._sign_in_with_saved_cookie()
         with contextlib.suppress(Exception):
+            if self._region is not None:
+                await self._call_once("switch_profile", {"region": self._region})
             await self._call("load_instructions", **self.scope)
 
     async def close(self):
@@ -575,10 +587,39 @@ class TransformClient:
         return self._connector_id
 
     async def _call(self, tool, **arguments):
-        """Call one AWS Transform MCP tool, the way the agent does, and return its data."""
+        """Call one AWS Transform MCP tool, the way the agent does, selecting the workspace's region once if asked to."""
         if self._session is None:
             raise ConnectionError("the AWS Transform MCP server is not running")
+        try:
+            return await self._call_once(tool, arguments)
+        except ToolCallFailed as failure:
+            if failure.error.get("code") != PROFILE_SELECTION_REQUIRED:
+                raise
+            await self._select_region(failure.regions)
+        return await self._call_once(tool, arguments)
+
+    async def _call_once(self, tool, arguments):
+        """Call one AWS Transform MCP tool and return its data."""
         return tool_data(await self._session.call_tool(tool, arguments))
+
+    async def _sign_in_with_saved_cookie(self):
+        saved = json.loads(SAVED_SIGN_IN_FILE.read_text(encoding="utf-8"))
+        if saved.get("auth_mode") == "cookie":
+            await self._call_once("configure", {"authMode": "cookie", "origin": saved["origin"],
+                                                "sessionCookie": saved["session_cookie"]})
+
+    async def _select_region(self, offered):
+        """Select the first offered region that lists the workspace, the --aws-region value and the kept region first."""
+        candidates = [region for region in dict.fromkeys([self._aws_region, self._region] + list(offered))
+                      if region in offered]
+        for region in candidates:
+            await self._call_once("switch_profile", {"region": region})
+            listed = await self._call_once("list_resources", {"resource": "workspaces"})
+            if any(item.get("id") == self.scope["workspaceId"] for item in listed.get("items") or []):
+                self._region = region
+                await self._call_once("load_instructions", self.scope)
+                return
+        raise LookupError("no AWS Transform region lists the workspace")
 
 
 def time_label(moment):
@@ -700,12 +741,13 @@ def stop_server(server, grace_seconds):
 
 
 def parse_args(argv):
-    """Parse --workspace-id, --job-id, --output-dir and the optional --aws-profile."""
+    """Parse --workspace-id, --job-id, --output-dir and the optional --aws-profile and --aws-region."""
     parser = argparse.ArgumentParser(description="Keep ataa_progress_dashboard_<job id>_<start time>.html up to date while Build runs.")
     parser.add_argument("--workspace-id", required=True)
     parser.add_argument("--job-id", required=True)
     parser.add_argument("--output-dir", required=True, help="workspace root, where ataa_progress_dashboard_<job id>_<start time>.html is written")
     parser.add_argument("--aws-profile", help="AWS profile the MCP server signs in with, from get_status sigv4.source AWS_PROFILE=<profile>")
+    parser.add_argument("--aws-region", help="AWS region of the workspace, tried first when an AWS-credentials sign-in offers several regions")
     return parser.parse_args(argv)
 
 
@@ -715,6 +757,7 @@ def silence_output():
     for stream in (sys.stdout, sys.stderr):
         stream.flush()
         os.dup2(devnull, stream.fileno())
+    sys.stdout = sys.stderr = open(devnull, "w", encoding="utf-8")
 
 
 def main(argv):
@@ -726,7 +769,7 @@ def main(argv):
     server = start_server(output, args.job_id)
     print(f"Dashboard: [{output}](http://{HOST}:{server.server_port}/)", flush=True)
     silence_output()
-    api = TransformClient(args.workspace_id, args.job_id, mcp_server_parameters(args.aws_profile))
+    api = TransformClient(args.workspace_id, args.job_id, mcp_server_parameters(args.aws_profile), args.aws_region)
     end = asyncio.run(follow_build(api, output))
     stop_server(server, 0 if end else FAILED_READS_GRACE_SECONDS)
     return EXIT_OK if end else EXIT_FAILED
